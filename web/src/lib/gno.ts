@@ -347,12 +347,16 @@ export function clearStoredWallet(): void {
   }
 }
 
-export async function callRealmTx(params: {
-  caller: string;
+export interface RealmCallMessage {
   realmPath: string;
   func: string;
   args: string[];
   sendUgnot?: number;
+}
+
+export async function callRealmBatchTx(params: {
+  caller: string;
+  calls: RealmCallMessage[];
   memo?: string;
 }): Promise<string> {
   const adena = window.adena;
@@ -360,21 +364,18 @@ export async function callRealmTx(params: {
     throw new Error("Adena Wallet not detected.");
   }
 
-  const send = params.sendUgnot && params.sendUgnot > 0 ? `${params.sendUgnot}ugnot` : "";
   const result = await withTimeout(
     adena.DoContract({
-      messages: [
-        {
-          type: "/vm.m_call",
-          value: {
-            caller: params.caller,
-            send,
-            pkg_path: params.realmPath,
-            func: params.func,
-            args: params.args,
-          },
+      messages: params.calls.map((call) => ({
+        type: "/vm.m_call",
+        value: {
+          caller: params.caller,
+          send: call.sendUgnot && call.sendUgnot > 0 ? `${call.sendUgnot}ugnot` : "",
+          pkg_path: call.realmPath,
+          func: call.func,
+          args: call.args,
         },
-      ],
+      })),
       gasFee: 500_000,
       gasWanted: 10_000_000,
       memo: params.memo ?? "Payhold",
@@ -387,6 +388,28 @@ export async function callRealmTx(params: {
     throw new Error(result.message || "Adena rejected the transaction.");
   }
   return result.data?.hash ?? "submitted";
+}
+
+export async function callRealmTx(params: {
+  caller: string;
+  realmPath: string;
+  func: string;
+  args: string[];
+  sendUgnot?: number;
+  memo?: string;
+}): Promise<string> {
+  return callRealmBatchTx({
+    caller: params.caller,
+    calls: [
+      {
+        realmPath: params.realmPath,
+        func: params.func,
+        args: params.args,
+        sendUgnot: params.sendUgnot,
+      },
+    ],
+    memo: params.memo,
+  });
 }
 
 export function buildCreateCompetitionArgs(params: {

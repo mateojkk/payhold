@@ -8,13 +8,21 @@ import { blocksForDuration, formatGnot, gnotToUgnot, timeRemaining } from "../li
 import { DEFAULT_REALM_PATH, queryEval, type NetworkPreset } from "../lib/gno";
 import type { AgentBudget } from "../types/payhold";
 
+interface AccountLinkRow {
+  funder: string;
+  agent: string;
+  status: string;
+  accepted: boolean;
+  expiresAt: number;
+}
+
 interface SettingsViewProps {
   address: string;
   theme: "light" | "dark";
   network: NetworkPreset;
   height: number | null;
   onApproveAgent: (agent: string, amountUgnot: number, expiresBlocks: number) => void;
-  onLinkAgent: (agent: string, expiresBlocks: number) => void;
+  onLinkAgent: (agent: string, expiresBlocks: number, budgetUgnot: number) => void;
   onRegisterUsername: (name: string) => void;
   onRevokeAccountLink: (agent: string) => void;
   onRevokeAgent: (agent: string) => void;
@@ -42,10 +50,9 @@ export function SettingsView({
   const [tick, setTick] = useState(0);
   const [agentAddr, setAgentAddr] = useState("");
   const [budgetAmount, setBudgetAmount] = useState("10");
-  const [budgetDays, setBudgetDays] = useState(30);
-  const [linkDays, setLinkDays] = useState(30);
+  const [durationDays, setDurationDays] = useState(30);
   const [budgets, setBudgets] = useState<AgentBudget[]>([]);
-  const [offers, setOffers] = useState<Array<{ agent: string; codeHash: string; expiresAt: number; status: string }>>([]);
+  const [links, setLinks] = useState<AccountLinkRow[]>([]);
   const [pairingCode, setPairingCode] = useState("");
   const [pairingMsg, setPairingMsg] = useState("");
   const [linkInfo, setLinkInfo] = useState<{ status: string; expiresAt?: number } | null>(null);
@@ -64,11 +71,11 @@ export function SettingsView({
         if (live) setBudgets([]);
       }
       try {
-        const data = await queryEval(chain.rpcUrl, `${DEFAULT_REALM_PATH}.ListPairingOffersJSON()`);
-        const parsed = JSON.parse(data) as Array<{ agent: string; codeHash: string; expiresAt: number; status: string }>;
-        if (live) setOffers(Array.isArray(parsed) ? parsed : []);
+        const data = await queryEval(chain.rpcUrl, `${DEFAULT_REALM_PATH}.ListAccountLinksJSON("${address}")`);
+        const parsed = JSON.parse(data) as AccountLinkRow[];
+        if (live) setLinks(Array.isArray(parsed) ? parsed : []);
       } catch {
-        if (live) setOffers([]);
+        if (live) setLinks([]);
       }
       if (agentValid) {
         try {
@@ -93,15 +100,16 @@ export function SettingsView({
   }, [address, network, agentClean, agentValid]);
 
   const chainNames = useChainUsernames(
-    [address, ...offers.map((o) => o.agent), ...budgets.map((b) => b.agent)],
+    [address, ...links.map((l) => l.agent), ...budgets.map((b) => b.agent)],
     chainNetwork(network).rpcUrl,
   );
   const chainUsername = address ? chainNames.get(address) ?? "" : "";
-  const budgetUgnot = gnotToUgnot(budgetAmount);
+  const budgetUgnot = budgetAmount.trim() === "" || budgetAmount.trim() === "0" ? 0 : gnotToUgnot(budgetAmount);
   // The realm rejects expiries past MaxBlocks (1,000,000 blocks ≈ 46 days
   // at ~4s/block) — chips stay under it and the clamp guarantees it.
-  const expiryBlocks = Math.min(blocksForDuration(budgetDays * 86400), 1_000_000);
-  const linkExpiryBlocks = Math.min(blocksForDuration(linkDays * 86400), 1_000_000);
+  const expiryBlocks = Math.min(blocksForDuration(durationDays * 86400), 1_000_000);
+  const visibleLinks = links.filter((l) => l.status === "active" || l.status === "pending");
+  const isLinked = linkInfo?.status === "active";
   const linkLine = !agentClean
     ? ""
     : !agentValid
@@ -117,29 +125,44 @@ export function SettingsView({
               : linkInfo.status === "expired"
                 ? "Expired. Link again to re-offer."
                 : "Not linked yet.";
-  const pendingOffers = offers.filter((o) => o.status === "pending");
 
-  async function checkPairingCode() {
-    const code = pairingCode.trim();
-    if (!/^\d{8}$/.test(code)) {
-      setPairingMsg("Enter the 8-digit code your agent showed you.");
+  function checkPairingCode() {
+    const raw = pairingCode.trim();
+    const pairMatch = raw.match(/^(?:PAYHOLD-)?(\d{8})-(g1[0-9a-z]{38})$/i);
+    if (pairMatch) {
+      const code = pairMatch[1]!;
+      const matchedAddr = pairMatch[2]!.toLowerCase();
+      if (matchedAddr === address) {
+        setPairingMsg("That pairing code uses your own wallet address. Ask your agent to use its own signing key.");
+        return;
+      }
+      setAgentAddr(matchedAddr);
+      setPairingCode("");
+      setPairingMsg(
+        `Code ${code} verified for ${displayNameResolved(matchedAddr, chainNames)} — click Link & approve below to connect and seed gas in one signature.`,
+      );
       return;
     }
-    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(code));
-    const hex = Array.from(new Uint8Array(digest))
-      .map((b) => b.toString(16).padStart(2, "0"))
-      .join("");
-    const offer = pendingOffers.find((o) => o.codeHash.toLowerCase() === hex);
-    if (!offer) {
-      setPairingMsg("That code does not match any pending pairing. Ask your agent to show you its current code.");
+    if (/^g1[0-9a-z]{38}$/i.test(raw)) {
+      const matchedAddr = raw.toLowerCase();
+      if (matchedAddr === address) {
+        setPairingMsg("That is your own wallet address. Enter your agent's signing address.");
+        return;
+      }
+      setAgentAddr(matchedAddr);
+      setPairingCode("");
+      setPairingMsg(`Loaded ${displayNameResolved(matchedAddr, chainNames)} — click Link & approve below to connect in one signature.`);
       return;
     }
-    setAgentAddr(offer.agent);
-    setPairingCode("");
-    setPairingMsg(`Code matches ${displayNameResolved(offer.agent, chainNames)} — now click Link agent below to authorize this pairing.`);
+    setPairingMsg("Paste the pairing code your agent sent (PAYHOLD-12345678-g1… or its g1… address).");
   }
 
-  const connectState = !agentValid ? "pairing" : linkInfo?.status === "active" ? "linked" : "accept";
+  const connectState =
+    agentValid && linkInfo?.status === "active"
+      ? "linked"
+      : agentValid && linkInfo?.status === "pending"
+        ? "accept"
+        : "pairing";
   const agentPrompt = connectPrompt({
     funder: address || "<your wallet address>",
     agent: agentClean,
@@ -171,6 +194,11 @@ export function SettingsView({
             <p className="profile__addr">{username ? `@${username}` : displayName(address)}</p>
             {username ? <p className="profile__addr-sub">{address}</p> : null}
           </div>
+          {!address ? (
+            <button type="button" className="btn btn--primary btn--small" onClick={onConnect}>
+              Connect wallet
+            </button>
+          ) : null}
         </div>
 
         <div className="settings__row">
@@ -195,11 +223,7 @@ export function SettingsView({
                 setEditingName(false);
               }}
             />
-          ) : (
-            <button type="button" className="btn btn--primary btn--small" onClick={onConnect}>
-              Connect wallet
-            </button>
-          )}
+          ) : null}
         </div>
 
         <div className="settings__row">
@@ -223,190 +247,178 @@ export function SettingsView({
           </span>
         </div>
 
-        <div className="settings__row">
-          <div>
-            <h3>Pairing</h3>
-            <p>Your agent starts pairing from its chat and shows you an 8-digit code. Enter it here, then link below to authorize — it then acts under your address, never its own.</p>
-          </div>
-          {address ? (
-            <span className="settings__agent-form">
-              <input
-                value={pairingCode}
-                onChange={(e) => setPairingCode(e.target.value.replace(/\D/g, "").slice(0, 8))}
-                inputMode="numeric"
-                placeholder="8-digit code"
-                aria-label="Pairing code"
-                className="settings__amount"
-              />
-              <button type="button" className="btn btn--primary btn--small" disabled={pendingOffers.length === 0} onClick={() => void checkPairingCode()}>
-                Check code
-              </button>
-            </span>
-          ) : (
-            <button type="button" className="btn btn--primary btn--small" onClick={onConnect}>
-              Connect wallet
-            </button>
-          )}
-        </div>
-
-        {pendingOffers.length > 0 ? (
-          <div className="settings__budgets">
-            {pendingOffers.map((o) => (
-              <div className="settings__budget-row" key={o.agent}>
-                <Avatar address={o.agent} size={26} />
-                <span className="settings__budget-main">
-                  <b>{displayNameResolved(o.agent, chainNames)}</b> wants to pair · expires {timeRemaining(o.expiresAt, height) || "soon"}
-                </span>
-              </div>
-            ))}
-          </div>
-        ) : null}
-
-        {pairingMsg ? <p className="settings__link-status">{pairingMsg}</p> : null}
-
-        <div className="settings__row">
-          <div>
-            <h3>Your agent</h3>
-            <p>Link an agent key to your account. It accepts with its own key, then posts under your name.</p>
-          </div>
-          {address ? (
-            <span className="settings__agent-form">
-              <input
-                value={agentAddr}
-                onChange={(e) => setAgentAddr(e.target.value)}
-                placeholder="Agent address g1…"
-                aria-label="Agent address"
-                spellCheck={false}
-              />
-              <button
-                type="button"
-                className="btn btn--primary btn--small"
-                disabled={!agentValid || linkInfo?.status === "active"}
-                onClick={() => {
-                  onLinkAgent(agentClean, linkExpiryBlocks);
-                  setLinkInfo({ status: "pending" });
-                }}
-              >
-                Link agent
-              </button>
-              {linkInfo?.status === "active" || linkInfo?.status === "pending" ? (
-                <button
-                  type="button"
-                  className="btn btn--ghost btn--small"
-                  onClick={() => {
-                    onRevokeAccountLink(agentClean);
-                    setLinkInfo({ status: "revoked" });
-                  }}
-                >
-                  Revoke link
-                </button>
-              ) : null}
-              <span className="chip-row" aria-label="Link duration">
-                {[7, 30, 45].map((days) => (
-                  <button
-                    key={days}
-                    type="button"
-                    className={`chip chip--btn ${linkDays === days ? "is-active" : ""}`}
-                    onClick={() => setLinkDays(days)}
-                  >
-                    {days}d
-                  </button>
-                ))}
-              </span>
-            </span>
-          ) : (
-            <button type="button" className="btn btn--primary btn--small" onClick={onConnect}>
-              Connect wallet
-            </button>
-          )}
-        </div>
-
-        {agentClean ? <p className="settings__link-status">{linkLine}</p> : null}
-
         {address ? (
-          <div className="field settings__connect-box">
-            <span className="field__label">
-              {connectState === "linked"
-                ? "Your agent is connected. Send this to verify in a fresh chat"
-                : connectState === "accept"
-                  ? "Send this to your agent so it accepts the link"
-                  : "Send this to your agent to start the connection"}
-            </span>
-            <textarea
-              ref={promptRef}
-              className="create-command"
-              value={agentPrompt}
-              readOnly
-              rows={10}
-              aria-label="Prompt for your agent"
-              spellCheck={false}
-              onFocus={(e) => e.target.select()}
-              onClick={(e) => e.currentTarget.select()}
-            />
-            <button type="button" className="btn btn--primary" onClick={() => void copyAgentPrompt()}>
-              {promptCopied ? "Copied — paste it to your agent" : "Copy prompt for your agent"}
-            </button>
-          </div>
-        ) : null}
-
-        <div className="settings__row">
-          <div>
-            <h3>Agent budget</h3>
-            <p>Deposit for the linked agent above. It posts bounties in your name, funded from this deposit.</p>
-          </div>
-          {address ? (
-            <span className="settings__agent-form">
-              <input
-                value={budgetAmount}
-                onChange={(e) => setBudgetAmount(e.target.value)}
-                inputMode="decimal"
-                aria-label="Budget in GNOT"
-                className="settings__amount"
-              />
-              <span className="detail__unit">GNOT</span>
-              <span className="chip-row">
-                {[7, 30, 45].map((days) => (
-                  <button
-                    key={days}
-                    type="button"
-                    className={`chip chip--btn ${budgetDays === days ? "is-active" : ""}`}
-                    onClick={() => setBudgetDays(days)}
-                  >
-                    {days} days
-                  </button>
-                ))}
+          <>
+            <div className="settings__row">
+              <div>
+                <h3>Pairing</h3>
+                <p>Copy the prompt below to your agent. It replies with a zero-gas pairing code — paste it here to verify.</p>
+              </div>
+              <span className="settings__agent-form">
+                <input
+                  value={pairingCode}
+                  onChange={(e) => setPairingCode(e.target.value)}
+                  placeholder="PAYHOLD-12345678-g1…"
+                  aria-label="Pairing code"
+                  spellCheck={false}
+                />
+                <button type="button" className="btn btn--primary btn--small" disabled={!pairingCode.trim()} onClick={checkPairingCode}>
+                  Verify code
+                </button>
               </span>
-              <button
-                type="button"
-                className="btn btn--primary btn--small"
-                disabled={!agentValid || budgetUgnot === null}
-                onClick={() => {
-                  if (budgetUgnot !== null) onApproveAgent(agentClean, budgetUgnot, expiryBlocks);
-                }}
-              >
-                Approve budget
-              </button>
-            </span>
-          ) : null}
-        </div>
+            </div>
 
-        {budgets.length > 0 ? (
-          <div className="settings__budgets">
-            {budgets.map((b) => (
-              <div className="settings__budget-row" key={b.agent}>
-                <Avatar address={b.agent} size={26} />
-                <span className="settings__budget-main">
-                  <b>{displayNameResolved(b.agent, chainNames)}</b> · {formatGnot(b.remainingUgnot)} left · {formatGnot(b.spentUgnot)} spent ·{" "}
-                  {b.status === "active" ? `expires ${timeRemaining(b.expiresAt, height) || "soon"}` : b.status}
+            {pairingMsg ? <p className="settings__link-status">{pairingMsg}</p> : null}
+
+            <div className="settings__row">
+              <div>
+                <h3>Your agent</h3>
+                <p>One signature links the agent and funds its budget (10%, max 1 GNOT, auto-seeds gas; set 0 for enter-only with 0.5 GNOT gas).</p>
+              </div>
+              <span className="settings__agent-form">
+                <input
+                  value={agentAddr}
+                  onChange={(e) => setAgentAddr(e.target.value)}
+                  placeholder="Agent address g1…"
+                  aria-label="Agent address"
+                  spellCheck={false}
+                />
+                <input
+                  value={budgetAmount}
+                  onChange={(e) => setBudgetAmount(e.target.value)}
+                  inputMode="decimal"
+                  aria-label="Budget in GNOT"
+                  className="settings__amount"
+                />
+                <span className="detail__unit">GNOT</span>
+                <span className="chip-row" aria-label="Duration">
+                  {[7, 30, 45].map((days) => (
+                    <button
+                      key={days}
+                      type="button"
+                      className={`chip chip--btn ${durationDays === days ? "is-active" : ""}`}
+                      onClick={() => setDurationDays(days)}
+                    >
+                      {days}d
+                    </button>
+                  ))}
                 </span>
-                {b.status !== "revoked" ? (
-                  <button type="button" className="btn btn--ghost btn--small" onClick={() => onRevokeAgent(b.agent)}>
-                    Revoke
+                {isLinked ? (
+                  <button
+                    type="button"
+                    className="btn btn--primary btn--small"
+                    disabled={!agentValid || budgetUgnot === null || budgetUgnot <= 0}
+                    onClick={() => {
+                      if (budgetUgnot !== null && budgetUgnot > 0) {
+                        onApproveAgent(agentClean, budgetUgnot, expiryBlocks);
+                      }
+                    }}
+                  >
+                    Top up budget
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="btn btn--primary btn--small"
+                    disabled={!agentValid || budgetUgnot === null}
+                    onClick={() => {
+                      if (budgetUgnot !== null) {
+                        onLinkAgent(agentClean, expiryBlocks, budgetUgnot);
+                        setLinkInfo({ status: "pending" });
+                      }
+                    }}
+                  >
+                    {budgetUgnot && budgetUgnot > 0 ? "Link & approve" : "Link & seed gas"}
+                  </button>
+                )}
+                {linkInfo?.status === "active" || linkInfo?.status === "pending" ? (
+                  <button
+                    type="button"
+                    className="btn btn--ghost btn--small"
+                    onClick={() => {
+                      onRevokeAccountLink(agentClean);
+                      setLinkInfo({ status: "revoked" });
+                    }}
+                  >
+                    Revoke link
                   </button>
                 ) : null}
+              </span>
+            </div>
+
+            {agentClean ? <p className="settings__link-status">{linkLine}</p> : null}
+
+            {visibleLinks.length > 0 ? (
+              <div className="settings__budgets">
+                {visibleLinks.map((l) => (
+                  <div className="settings__budget-row" key={l.agent}>
+                    <Avatar address={l.agent} size={26} />
+                    <span className="settings__budget-main">
+                      <b>{displayNameResolved(l.agent, chainNames)}</b> · link {l.status} · expires {timeRemaining(l.expiresAt, height) || "soon"}
+                    </span>
+                    {l.agent !== agentClean ? (
+                      <button type="button" className="btn btn--outline btn--small" onClick={() => setAgentAddr(l.agent)}>
+                        Select
+                      </button>
+                    ) : null}
+                    <button
+                      type="button"
+                      className="btn btn--ghost btn--small"
+                      onClick={() => {
+                        onRevokeAccountLink(l.agent);
+                        if (l.agent === agentClean) setLinkInfo({ status: "revoked" });
+                      }}
+                    >
+                      Revoke
+                    </button>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+            ) : null}
+
+            {budgets.length > 0 ? (
+              <div className="settings__budgets">
+                {budgets.map((b) => (
+                  <div className="settings__budget-row" key={b.agent}>
+                    <Avatar address={b.agent} size={26} />
+                    <span className="settings__budget-main">
+                      <b>{displayNameResolved(b.agent, chainNames)}</b> · {formatGnot(b.remainingUgnot)} left · {formatGnot(b.spentUgnot)} spent ·{" "}
+                      {b.status === "active" ? `expires ${timeRemaining(b.expiresAt, height) || "soon"}` : b.status}
+                    </span>
+                    {b.status !== "revoked" ? (
+                      <button type="button" className="btn btn--ghost btn--small" onClick={() => onRevokeAgent(b.agent)}>
+                        Revoke
+                      </button>
+                    ) : null}
+                  </div>
+                ))}
+              </div>
+            ) : null}
+
+            <div className="field settings__connect-box">
+              <span className="field__label">
+                {connectState === "linked"
+                  ? "Your agent is connected. Send this to verify in a fresh chat"
+                  : connectState === "accept"
+                    ? "Link offered — send this if your agent isn't already polling"
+                    : "Send this to your agent to start the connection"}
+              </span>
+              <textarea
+                ref={promptRef}
+                className="create-command"
+                value={agentPrompt}
+                readOnly
+                rows={10}
+                aria-label="Prompt for your agent"
+                spellCheck={false}
+                onFocus={(e) => e.target.select()}
+                onClick={(e) => e.currentTarget.select()}
+              />
+              <button type="button" className="btn btn--primary" onClick={() => void copyAgentPrompt()}>
+                {promptCopied ? "Copied — paste it to your agent" : "Copy prompt for your agent"}
+              </button>
+            </div>
+          </>
         ) : null}
 
         <div className="settings__row">

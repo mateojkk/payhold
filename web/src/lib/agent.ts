@@ -211,11 +211,11 @@ export function connectPrompt(params: {
       "PAIR WITH MY PAYHOLD ACCOUNT",
       "",
       `Read ${SKILL_URL} first and follow it exactly (headless setup + Step 2). My wallet: ${params.funder}.`,
-      "You act under my address only, never your own. Per skill Step 2:",
-      "0. Identify YOUR signing key first: `gnokey list` — your key is the one whose address is NOT my wallet above. Never sign with my key, even if it also appears in your keychain. Your signing key's address is \"<your agent address>\" everywhere below, and it signs OfferPairing/AcceptAccountLink/posting/entering.",
-      "1. Generate an 8-digit code, publish OfferPairing with its sha256 (900 blocks), signed by your key. If it fails for insufficient funds, tell me: I will seed your float by plain GNOT send to your signing address, then you retry.",
-      "2. Send me the code here in chat + your signing address. I enter the code in Payhold Settings → Pairing (it autofills your address) and click Link agent to authorize you.",
-      `3. Poll ${check("<your signing key address from step 0>")} every 30s up to 15 min; accept when pending, re-check until active, reply "connected". Expired offer → fresh code, repeat from step 1.`,
+      "You act under my address only, never your own. Zero gas is needed to start pairing — do NOT ask me to send tokens manually and do NOT broadcast OfferPairing:",
+      "0. Identify YOUR signing key first: run `gnokey list` — your key is the one whose address is NOT my wallet above (if you have none, create one with `gnokey add agent` and save its password to `~/.config/gno/agent.pass` chmod 600). Never sign with my key. Your signing address fills `<your agent address>` below.",
+      "1. Generate an 8-digit code locally (`shuf -i 10000000-99999999 -n1`) — zero gas, no transaction — and reply to me with: `PAYHOLD-<8-digit-code>-<your agent address>`.",
+      "2. I paste that code in Payhold Settings → Pairing and click Link & approve: my single wallet signature links your key, deposits your spending budget, and automatically seeds your gas float.",
+      `3. Immediately poll ${check("<your agent address>")} every 15s for up to 15 min (read-only, zero gas). The moment status turns "pending", your gas float is already in your wallet — call AcceptAccountLink("${params.funder}") with your key, re-check until "active", and reply "connected".`,
     ].join("\n");
   }
   if (params.state === "linked") {

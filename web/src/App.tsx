@@ -7,11 +7,13 @@ import { AuthProvider, useAuth } from "./lib/auth";
 import { errorMessage, sleep } from "./lib/format";
 import {
   DEFAULT_REALM_PATH,
+  callRealmBatchTx,
   callRealmTx,
   getNetwork,
   gnowebRealmUrl,
   gnowebWorkersUrl,
   type NetworkId,
+  type RealmCallMessage,
 } from "./lib/gno";
 import { compIdFromPath, pathForComp, pathForProfile, pathForView, profileAddressFromPath, viewFromPath } from "./lib/routes";
 import { BoardView } from "./views/BoardView";
@@ -151,6 +153,39 @@ function Shell() {
     return () => window.clearTimeout(timeout);
   }, [notice]);
 
+
+  const transactBatch = useCallback(
+    async (label: string, calls: RealmCallMessage[]): Promise<CompetitionRecord[] | null> => {
+      if (!wallet) {
+        setNotice("Sign in with Adena to sign this transaction.");
+        return null;
+      }
+      const beforeCount = competitions.length;
+      setBusy(true);
+      setNotice(`${label} · waiting for Adena…`);
+      try {
+        await callRealmBatchTx({
+          caller: wallet,
+          calls,
+        });
+        setNotice(`${label} submitted. Confirming…`);
+        let records = competitions;
+        for (let attempt = 0; attempt < 6; attempt += 1) {
+          await sleep(attempt === 0 ? 2200 : 1400);
+          records = await data.refresh();
+          if (records.length !== beforeCount || attempt >= 2) break;
+        }
+        setNotice(`${label} confirmed.`);
+        return records;
+      } catch (cause) {
+        setNotice(`${label} failed · ${errorMessage(cause)}`);
+        return null;
+      } finally {
+        setBusy(false);
+      }
+    },
+    [wallet, competitions, data],
+  );
 
   const transact = useCallback(
     async (label: string, func: string, args: string[], sendUgnot = 0): Promise<CompetitionRecord[] | null> => {
@@ -411,10 +446,34 @@ function Shell() {
               network={network}
               height={data.height}
               onApproveAgent={(agent: string, amountUgnot: number, expiresBlocks: number) => {
-                void transact("Approve agent", "ApproveAgent", [agent, String(expiresBlocks)], amountUgnot);
+                void transact("Top up budget", "ApproveAgent", [agent, String(expiresBlocks)], amountUgnot);
               }}
               onRegisterUsername={(name: string) => act("Register username", "RegisterUsername", [name])()}
-              onLinkAgent={(agent: string, expiresBlocks: number) => act("Link agent", "LinkAccount", [agent, String(expiresBlocks)])()}
+              onLinkAgent={(agent: string, expiresBlocks: number, budgetUgnot: number) => {
+                const calls: RealmCallMessage[] = [
+                  {
+                    realmPath: DEFAULT_REALM_PATH,
+                    func: "LinkAccount",
+                    args: [agent, String(expiresBlocks)],
+                  },
+                ];
+                if (budgetUgnot > 0) {
+                  calls.push({
+                    realmPath: DEFAULT_REALM_PATH,
+                    func: "ApproveAgent",
+                    args: [agent, String(expiresBlocks)],
+                    sendUgnot: budgetUgnot,
+                  });
+                } else {
+                  calls.push({
+                    realmPath: DEFAULT_REALM_PATH,
+                    func: "FundAgent",
+                    args: [agent],
+                    sendUgnot: 500_000,
+                  });
+                }
+                void transactBatch(budgetUgnot > 0 ? "Link & approve agent" : "Link & seed agent", calls);
+              }}
               onRevokeAccountLink={(agent: string) => act("Revoke agent link", "RevokeAccountLink", [agent])()}
               onRevokeAgent={(agent: string) => act("Revoke agent", "RevokeAgent", [agent])()}
               onToggleTheme={() => setTheme((cur) => (cur === "dark" ? "light" : "dark"))}
