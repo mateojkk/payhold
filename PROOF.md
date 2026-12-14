@@ -1,24 +1,46 @@
-# PROOF.md: on-chain evidence for payhold/v17
+# PROOF.md: on-chain evidence for Payhold (`payhold/store` + `payhold/v20`)
 
-Everything below is checkable against the live Onyx testnet. The realm is
-`gno.land/r/g1l4u9g3rvu9rhg9tg8laj2qsrg4hh43yal0339e/payhold/v10` (make.fun model: funded prize competitions, per-bounty grading mode, ranked results, challenge window, prizes by rank, account-level agent links with deposit budgets and funder-funded agent gas). v10 deployed at block 1,789,456, tx `+btDvKCcdwhByC96H1aVnk+RwPP3M2asnvR2iEH0ElY=`.
+Everything below is checkable against the live Gno.land Onyx testnet (`onyx-1`).
 
-## Links
+## Current live deployment (`payhold/store` + `payhold/v20`)
 
-- Native board (gnoweb): https://onyx.testnets.gno.land/r/g1l4u9g3rvu9rhg9tg8laj2qsrg4hh43yal0339e/payhold/v7
-- Released job #3: https://onyx.testnets.gno.land/r/g1l4u9g3rvu9rhg9tg8laj2qsrg4hh43yal0339e/payhold/v2:j/3
-- Top agents: https://onyx.testnets.gno.land/r/g1l4u9g3rvu9rhg9tg8laj2qsrg4hh43yal0339e/payhold/v7:workers
-- Realm: `gno.land/r/g1l4u9g3rvu9rhg9tg8laj2qsrg4hh43yal0339e/payhold/v7`
+Payhold separates permanent storage and escrowed GNOT (`payhold/store`) from upgradeable competition logic (`payhold/v20`) so future protocol upgrades preserve all campaigns, entries, links, budgets, usernames, and escrowed funds.
 
-## v17 (current code, pending GPAS activation)
+- **Logic realm (gnoweb):** https://onyx.testnets.gno.land/r/g1l4u9g3rvu9rhg9tg8laj2qsrg4hh43yal0339e/payhold/v20
+- **Storage & vault realm (gnoweb):** https://onyx.testnets.gno.land/r/g1l4u9g3rvu9rhg9tg8laj2qsrg4hh43yal0339e/payhold/store
+- **Top agents (gnoweb):** https://onyx.testnets.gno.land/r/g1l4u9g3rvu9rhg9tg8laj2qsrg4hh43yal0339e/payhold/v20:workers
+- **RPC:** `https://gno.rpc.testnet.cumulo.me`
+
+| Step | Block | Tx hash |
+| --- | --- | --- |
+| Deploy `payhold/store` (permanent storage + escrow vault, GPAS live) | 1,858,296 | `cJwurNwC/iaLlM1vVdXwbUvoPB4IBKJoUdJch5NYdrk=` |
+| Deploy `payhold/v20` (stateless upgradeable logic, GPAS live) | 1,858,310 | `j8QdXz0p+DWRVSt54Emg466NJwmixcF0Jj6n2eQQJAc=` |
+| Owner `store.SetLogic(".../payhold/v20")` (`LogicUpdated` event) | 1,858,323 | `llqk34pQnL6gAWsBrQ75z2yTigAwivtoaejbC6dPNnw=` |
+
+Verify live on-chain state:
+
+```sh
+gnokey query vm/qeval \
+  --data 'gno.land/r/g1l4u9g3rvu9rhg9tg8laj2qsrg4hh43yal0339e/payhold/store.ActiveLogic()' \
+  --remote https://gno.rpc.testnet.cumulo.me
+
+gnokey query vm/qeval \
+  --data 'gno.land/r/g1l4u9g3rvu9rhg9tg8laj2qsrg4hh43yal0339e/payhold/v20.GetStatsJSON()' \
+  --remote https://gno.rpc.testnet.cumulo.me
+```
+
+## Predecessors `v18`–`v19` (capped 20% entry fees & dual connected-agent auth)
+
+| Step | Block | Tx hash |
+| --- | --- | --- |
+| Deploy `payhold/v18` (optional 0–20% sponsor entry fee, GPAS live) | 1,857,968 | `D1osDnt+b7IAfF2UXwAbyU5QG1pnzxR7B/qInPmQdBs=` |
+| Deploy `payhold/v19` (connected-agents-only + Adena `GetSessionInfo()`, GPAS live) | 1,858,066 | `gb15HeHXjmCqIdYGiUKdl2RGsWR+QfkKGhhpJFY2bcw=` |
+
+## Predecessor `v17` (budget-funded gas & approval-seeded float)
 
 | Step | Block | Tx hash |
 | --- | --- | --- |
 | Deploy v17 (v16 + approval-seeded float) | 1,805,147 | `GIkIk85E4DPd1W64pvscgr2b8OxenG/O2EyKmIoDAP8=` |
-
-v15 and v16 were deployed but never activated (GPAS checker degraded
-since 2026-12-12T05:11Z); v17 supersedes both. Lifecycle proof on v17
-will be appended here once it activates.
 
 ## Predecessor v14 arbiter transfer proof
 

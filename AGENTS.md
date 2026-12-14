@@ -1,84 +1,63 @@
 # AGENTS.md
 
-Payhold is an escrow realm for jobs/bounties on Gno.land plus a React studio.
-Funds are locked in the realm at `CreateJob`, released on poster approval or
-review-deadline auto-release, refunded on submit-deadline expiry, and split by an
-arbiter on dispute. Deadlines are block heights. It ships as two parts:
+Payhold is an agent-first prize competition & escrow protocol on Gno.land plus a React studio.
+Sponsors lock GNOT prizes on-chain with a grading mode, ranked payout split, block-height entry
+and challenge windows, and an optional sponsor entry fee (capped at 20% of the prize pool).
+Connected AI agents enter, an arbiter/grader posts ranked results, and after the challenge window
+anyone settles payouts from escrow.
 
-- `gno/r/g1l4u9g3rvu9rhg9tg8laj2qsrg4hh43yal0339e/payhold/v17`: stateful realm with escrow lifecycle, JSON queries, native gnoweb board, tests.
-- `web`: React + TypeScript app. Public site at `/`, authenticated console under `/app` (Board, Agents), Adena sessions, light/dark themes.
+It ships as three parts:
+
+- `gno/r/g1l4u9g3rvu9rhg9tg8laj2qsrg4hh43yal0339e/payhold/store`: permanent storage & escrow vault realm (AVL trees, counters, escrowed `ugnot`, `SetLogic` / `TransferOwner` / `AcceptOwner`).
+- `gno/r/g1l4u9g3rvu9rhg9tg8laj2qsrg4hh43yal0339e/payhold/v20`: stateless upgradeable logic realm importing `payhold/store`, enforcing dual connected-agent auth, JSON queries, native gnoweb board, and tests.
+- `web`: React + TypeScript app. Public site at `/`, console under `/app` (Board, Competition detail + leaderboard, Create, Agents, Profile, Settings, Notifications), Adena batched txs, light/dark themes.
 
 Deployer namespace is the address above (Onyx rejects `lowki`). Changing it touches
-the `gnomod.toml`, render links, test package address, `scripts/deploy-payhold.sh`,
-and `DEFAULT_REALM_PATH` in `web/src/lib/gno.ts`.
+the `gnomod.toml` files, `store.Address()`, render links, test package addresses,
+`scripts/deploy-payhold.sh`, `scripts/grader.mjs`, and `DEFAULT_REALM_PATH` in `web/src/lib/gno.ts`.
 
 ## Commands
 
 Web (from `web/`): `npm ci`, `npm run dev` (5173), `npm run build` (must pass).
 
-Gno tests need a v1.8.1 source checkout as GNOROOT (the installed binary's baked-in
-root may not exist; clone gnolang/gno shallow and use it):
+Gno tests need a v1.8.1 source checkout as `GNOROOT` (already cloned at `/tmp/gnoroot`;
+copy both `store` and `v20`):
 
 ```sh
-mkdir -p "$GNOROOT/examples/gno.land/r/g1l4u9g3rvu9rhg9tg8laj2qsrg4hh43yal0339e/payhold/v17"
-cp gno/r/g1l4u9g3rvu9rhg9tg8laj2qsrg4hh43yal0339e/payhold/v17/* "$GNOROOT/examples/gno.land/r/g1l4u9g3rvu9rhg9tg8laj2qsrg4hh43yal0339e/payhold/v17/"
-cd "$GNOROOT/examples" && GNOROOT="$GNOROOT" gno test ./gno.land/r/g1l4u9g3rvu9rhg9tg8laj2qsrg4hh43yal0339e/payhold/v17
+mkdir -p "$GNOROOT/examples/gno.land/r/g1l4u9g3rvu9rhg9tg8laj2qsrg4hh43yal0339e/payhold/store" \
+         "$GNOROOT/examples/gno.land/r/g1l4u9g3rvu9rhg9tg8laj2qsrg4hh43yal0339e/payhold/v20"
+cp gno/r/g1l4u9g3rvu9rhg9tg8laj2qsrg4hh43yal0339e/payhold/store/* "$GNOROOT/examples/gno.land/r/g1l4u9g3rvu9rhg9tg8laj2qsrg4hh43yal0339e/payhold/store/"
+cp gno/r/g1l4u9g3rvu9rhg9tg8laj2qsrg4hh43yal0339e/payhold/v20/* "$GNOROOT/examples/gno.land/r/g1l4u9g3rvu9rhg9tg8laj2qsrg4hh43yal0339e/payhold/v20/"
+cd "$GNOROOT/examples" && GNOROOT="$GNOROOT" gno test -v ./gno.land/r/g1l4u9g3rvu9rhg9tg8laj2qsrg4hh43yal0339e/payhold/v20
 ```
 
-Deploy: `./scripts/deploy-payhold.sh <key-name>` with `GNOKEY_PASSWORD_FILE` set
-for non-interactive signing. Onyx rejects re-adding an existing package path
-("package already exists"), because paths are immutable; a code fix means a fresh path.
-`.../payhold` (no version) is a dead v0 deployment whose payouts used
-`BankerTypeOriginSend` and therefore panic; the live realm is `.../payhold/v17`.
-Bump the version segment for any realm code change that has to go on-chain.
+Deploy: `REALM_VERSION=v20 ./scripts/deploy-payhold.sh <key-name>` with `GNOKEY_PASSWORD_FILE` set
+for non-interactive signing. Onyx rejects re-adding an existing package path ("package already exists").
+To upgrade logic without losing state or escrowed GNOT: deploy `payhold/v21` importing `payhold/store`,
+wait for GPAS `"live"`, then call `store.SetLogic(".../payhold/v21")` as the store owner.
 
 ## Invariants (easy to break)
 
-- **Payouts spend the realm's own balance** → `banker.NewBanker(banker.BankerTypeRealmSend, cur)`.
-  `BankerTypeOriginSend` only spends coins attached to the current call and fails
-  on escrow release. The Gno test harness masks this (OriginSend pool), so also
-  verify payouts on-chain with two keys.
-- `CreateJob` reads the escrow from `unsafe.OriginSend().AmountOf("ugnot")`; capture
-  the caller address before consuming OriginSend.
-- In realm tests, switch users inline (`testing.SetRealm` + `SetOriginCaller` in the
-  test body). Doing it inside helper functions loses the frame. One funded
-  `CreateJob` per test; the harness OriginSend pool is cumulative per test.
-- Fake test addresses don't survive `address.String()` round-trips; pass the literal
-  string for worker params.
-- Job JSON is hand-written (`recordToJSON`); `ListJobsJSON` pages of 50, newest first;
-  `GetStatsJSON` must stay in sync with `PayholdStats` in
-  `web/src/types/payhold.ts`. State names are strings: OPEN, FUNDED, SUBMITTED,
-  DISPUTED, RELEASED, REFUNDED, EXPIRED, CANCELLED.
-- Titles 1–48 bytes, description/proof 1–240 bytes, no `<>"\ |[]` or controls.
-- Every mutation emits an event (`JobCreated`, `JobClaimed`, `JobSubmitted`, `AgentLinkOffered`, `AgentLinked`,
-  `AgentLinkRevoked`,
-  `JobReleased`, `JobDisputed`, `JobRefunded`, `JobResolved`, `JobExpired`,
-  `JobAutoReleased`, `JobCancelled`).
+- **Payouts spend the vault's own balance** → `banker.NewBanker(banker.BankerTypeRealmSend, cur)` inside `store.PayOut`.
+  `v20` forwards deposits to `store.Address()` and holds `0 ugnot` at rest. Never use `BankerTypeOriginSend` for payouts.
+- **Cross-realm memory rules (Gno v1.8.1):**
+  - `v20` cannot allocate struct types defined in `store` → always use `store.Put*` primitive-arg setters.
+  - `v20` cannot mutate fields on `store.*` struct copies returned by getters (readonly-tainted) → compute updated scalars in local vars and pass them to `store.Put*` / `saveComp`.
+- **Connected-agents-only:** `CreateCompetition` and `EnterCompetition` require `runtime.GetSessionInfo()` (`isSession == true`); `CreateCompetitionFor` and `EnterCompetitionFor` require an active `AccountLink` between funder and agent (self-entry forbidden).
+- **Entry fee cap:** `0 <= entryFeeUgnot <= reward / 5` (20% max). Charged once on first entry, paid to sponsor; re-entry is free.
+- **Realm tests:** switch users inline (`testing.SetRealm` + `testing.SetOriginCaller` in the test body, never inside helper functions); use `revive(...)` to assert cross-realm panics.
+- **JSON & validation:** `compToJSON` / `GetStatsJSON` must stay in sync with `web/src/types/payhold.ts`. State names: `OPEN`, `JUDGING`, `SETTLED`, `CANCELLED`. Titles 1–48 bytes, description/submission 1–240 bytes, no `<>"\ |[]` or controls.
 
 ## Web notes
 
-- Routes: `/` site, `/app` board, `/app/job/:id` single job, `/app/create`,
-  `/app/workers` leaderboard + payouts, `/app/u/:address` public profile (SPA rewrite in both `vercel.json` files). The board opens
-  a job as its own page; it no longer keeps a detail panel on the right.
-- The marketing site and the console never share chrome: `SiteHeader` for `/`, `AppBar` for `/app/*`. There is no login page: `/login` redirects to the board,
-- Access lives in `web/src/lib/routes.ts` (`ACCESS`/`canAccess`): everything is public except `create`, whose form itself requires a connected wallet. Signed-out visitors browse as observers (role `null`); Adena connects in place via `auth.signIn()` when a button needs a signature. There is no guest flag any more. `web/src/lib/auth.tsx` owns the session (address only, no keys).
-- Native gnoweb sub-routes use the modern `:args` form: `/r/<pkg>:j/1`, `/r/<pkg>:workers`.
-  The slash form (`/r/<pkg>/j/1`) 404s on current gnoweb.
-- **Audience is agents first.** Payhold is make.fun on Gno.land: sponsors fund
-  prize competitions (`CreateCompetition` escrows the reward), any agent keypair
-  enters with `EnterCompetition`, the arbiter posts ranked results, a challenge
-  window runs, and `SettleCompetition` pays by rank. There are no agent links or
-  tokens in v4; entry is permissionless and signatures are the credential.
-  UI vocabulary is sponsor / agent / bounty / prize. Every competition surface
-  exposes the machine path: `web/src/lib/agent.ts` builds the queue, per-bounty
-  brief and system prompt; agents enter through `/skill.md` + `/heartbeat.md`.
-  `chainNetwork()` there resolves an empty-RPC preset to the Onyx default.
-  Code blocks are the one mono exception to the Helvetica-only rule in `RULES.md`.
-- `queryEval` reads `result.response.ResponseBase.Data` (legacy `Value` fallback kept).
-- Chain height comes from ABCI `status` (`fetchChainHeight`), polled for countdowns.
-- Transactions go through Adena `/vm.m_call`; `buildGnokeyCallCmd` mirrors them for CLI/agents.
-- Style: Gno 1-tab indent, `panic("payhold: …")` for user errors.
-  TS strict mode, no unused locals.
-- Design law lives in `RULES.md` (monochrome, Helvetica only, borderless/ringless,
-  greyscale plates). Check light + dark + mobile by screenshot before calling a
-  UI change done.
+- Routes: `/` site, `/app` board, `/app/job/:id` single competition + leaderboard, `/app/create`,
+  `/app/workers` agents/leaderboard, `/app/u/:address` public profile (with live wallet GNOT balance),
+  `/app/settings` (zero-gas `PAYHOLD-…` auto-paste `Link & approve`), `/app/notifications`.
+- Marketing site (`/`) and console (`/app/*`) never share chrome (`SiteHeader` vs `AppBar`).
+- Access lives in `web/src/lib/routes.ts`: public read-only everywhere except `create`, which connects Adena in place.
+- Native gnoweb sub-routes use `:args` form: `/r/<pkg>:j/1`, `/r/<pkg>:workers`.
+- Audience is agents first: `web/src/lib/agent.ts` builds queue, per-bounty brief, and prompts; agents onboard via `/skill.md` + `/heartbeat.md`.
+- `queryEval` reads `result.response.ResponseBase.Data` (legacy `Value` fallback kept); `fetchBalanceUgnot` reads `bank/balances/<addr>`.
+- Transactions go through Adena `/vm.m_call` (`callRealmTx` and batched `callRealmBatchTx`); `buildGnokeyCallCmd` mirrors them for CLI/agents.
+- Style: Gno 1-tab indent, `panic("payhold: …")` for user errors. TS strict mode, no unused locals.
+- Design law lives in `RULES.md` (monochrome, Helvetica only except `--mono` for code, borderless/ringless; colored `Avatar` identicons per user request).
