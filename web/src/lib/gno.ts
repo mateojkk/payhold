@@ -69,6 +69,8 @@ function withTimeout<T>(work: Promise<T>, ms: number, action: string): Promise<T
 interface AdenaProvider {
   AddEstablish: (name: string) => Promise<AdenaResponse>;
   GetAccount: () => Promise<AdenaResponse<{ address: string; coins?: string }>>;
+  GetNetwork?: () => Promise<AdenaResponse<{ chainId?: string; networkId?: string }>>;
+  SwitchNetwork?: (chainId: string) => Promise<AdenaResponse>;
   DoContract: (params: {
     messages: Array<{
       type: string;
@@ -78,6 +80,7 @@ interface AdenaProvider {
         pkg_path: string;
         func: string;
         args: string[];
+        max_deposit?: string;
       };
     }>;
     gasFee?: number;
@@ -326,6 +329,27 @@ export function hasAdena(): boolean {
   return typeof window !== "undefined" && typeof window.adena !== "undefined";
 }
 
+export async function ensureAdenaOnyxNetwork(): Promise<void> {
+  const adena = window.adena;
+  if (!adena?.GetNetwork) return;
+  try {
+    const net = await withTimeout(adena.GetNetwork(), 8_000, "network check");
+    const activeChain = net?.data?.chainId || net?.data?.networkId || "";
+    if (!activeChain || activeChain === "onyx-1") return;
+    if (!adena.SwitchNetwork) {
+      throw new Error(`Adena Wallet is on "${activeChain}". Switch Adena to Onyx (onyx-1) and try again.`);
+    }
+    const switched = await withTimeout(adena.SwitchNetwork("onyx-1"), 30_000, "network switch");
+    if (switched.code !== 0 && !/already|onyx-1/i.test(switched.message ?? "")) {
+      throw new Error(switched.message || "Switch Adena Wallet to Onyx (onyx-1) and try again.");
+    }
+  } catch (err) {
+    if (err instanceof Error && /onyx-1|Switch Adena/i.test(err.message)) {
+      throw err;
+    }
+  }
+}
+
 export async function connectAdena(): Promise<string> {
   const adena = window.adena;
   if (!adena) {
@@ -336,6 +360,8 @@ export async function connectAdena(): Promise<string> {
   if (establishment.code !== 0 && !/already|exist/i.test(establishment.message ?? "")) {
     throw new Error(establishment.message || "Adena rejected the connection request.");
   }
+
+  await ensureAdenaOnyxNetwork().catch(() => {});
 
   const account = await withTimeout(adena.GetAccount(), 20_000, "account");
   const address = account.data?.address;
@@ -387,6 +413,7 @@ export interface RealmCallMessage {
   func: string;
   args: string[];
   sendUgnot?: number;
+  maxDepositUgnot?: number;
 }
 
 export async function callRealmBatchTx(params: {
@@ -399,6 +426,8 @@ export async function callRealmBatchTx(params: {
     throw new Error("Adena Wallet not detected.");
   }
 
+  await ensureAdenaOnyxNetwork();
+
   const result = await withTimeout(
     adena.DoContract({
       messages: params.calls.map((call) => ({
@@ -409,6 +438,7 @@ export async function callRealmBatchTx(params: {
           pkg_path: call.realmPath,
           func: call.func,
           args: call.args,
+          max_deposit: call.maxDepositUgnot && call.maxDepositUgnot > 0 ? `${call.maxDepositUgnot}ugnot` : "2000000ugnot",
         },
       })),
       gasFee: 500_000,

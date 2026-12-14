@@ -22,13 +22,12 @@ import { BoardView } from "./views/BoardView";
 import { CreateView } from "./views/CreateView";
 import { LandingView } from "./views/LandingView";
 import { chainNetwork, notificationsFor } from "./lib/agent";
-import { getUsername } from "./lib/identity";
+import { fetchChainUsername, getUsername, setChainUsernameCache } from "./lib/identity";
 import { UsernamePrompt } from "./components/UsernamePrompt";
 import { CompetitionView } from "./views/CompetitionView";
 import { NotificationsView } from "./views/NotificationsView";
 import { ProfileView } from "./views/ProfileView";
 import { SettingsView } from "./views/SettingsView";
-import { WorkersView } from "./views/WorkersView";
 import type { CompetitionRecord } from "./types/payhold";
 import type { Theme, View } from "./types/ui";
 
@@ -75,12 +74,21 @@ function Shell() {
   const [usernameTick, setUsernameTick] = useState(0);
   const [dismissedUsernames, setDismissedUsernames] = useState<string[]>([]);
   const [walletBalanceUgnot, setWalletBalanceUgnot] = useState<number | null>(null);
-  const currentUsername = useMemo(() => getUsername(wallet), [wallet, usernameTick]);
+  const [chainUsername, setChainUsername] = useState("");
+  const [chainUsernameLoaded, setChainUsernameLoaded] = useState(false);
+  const currentUsername = useMemo(() => chainUsername || getUsername(wallet), [chainUsername, wallet, usernameTick]);
   const showOnboarding =
-    auth.role === "member" && wallet !== "" && currentUsername === "" && !dismissedUsernames.includes(wallet);
+    auth.role === "member" &&
+    wallet !== "" &&
+    chainUsernameLoaded &&
+    chainUsername === "" &&
+    !(walletBalanceUgnot === 0 && currentUsername !== "") &&
+    !dismissedUsernames.includes(wallet);
 
   useEffect(() => {
     setWalletBalanceUgnot(null);
+    setChainUsername("");
+    setChainUsernameLoaded(false);
     if (!wallet) return;
     let live = true;
     const chain = chainNetwork(network);
@@ -90,6 +98,17 @@ function Shell() {
       })
       .catch(() => {
         if (live) setWalletBalanceUgnot(null);
+      });
+    fetchChainUsername(chain.rpcUrl, wallet)
+      .then((name) => {
+        if (!live) return;
+        setChainUsername(name);
+        setChainUsernameLoaded(true);
+      })
+      .catch(() => {
+        if (!live) return;
+        setChainUsername("");
+        setChainUsernameLoaded(true);
       });
     return () => {
       live = false;
@@ -289,7 +308,9 @@ function Shell() {
         const msg = errorMessage(cause);
         const friendly = /InvalidPubKeyError/i.test(msg)
           ? "Wallet has 0 GNOT on Onyx (uninitialized account). Fund it at faucet.gno.land first."
-          : msg;
+          : /unexpected node with location/i.test(msg)
+            ? "Wrong network in Adena Wallet. Switch Adena to Onyx testnet (onyx-1) and try again."
+            : msg;
         setNotice(`${label} failed: ${friendly}`);
         return null;
       } finally {
@@ -304,6 +325,19 @@ function Shell() {
       void transact(label, func, args);
     },
     [transact],
+  );
+
+  const registerUsername = useCallback(
+    async (name: string): Promise<boolean> => {
+      if (!wallet) return false;
+      const res = await transact("Register username", "RegisterUsername", [name]);
+      if (res === null) return false;
+      setChainUsernameCache(wallet, name);
+      setChainUsername(name);
+      setUsernameTick((t) => t + 1);
+      return true;
+    },
+    [transact, wallet],
   );
 
   const handleSignOut = useCallback(() => {
@@ -479,14 +513,13 @@ function Shell() {
               entries={entries}
               height={data.height}
               onOpenComp={openComp}
-              onRegisterUsername={(name: string) => act("Register username", "RegisterUsername", [name])()}
+              onRegisterUsername={registerUsername}
             />
           ) : null}
 
           {view === "create" ? (
             <CreateView
               wallet={wallet}
-              network={network}
               onNotice={setNotice}
               onConnect={() => void connectWallet()}
             />
@@ -518,7 +551,7 @@ function Shell() {
               onFundAgent={(agent: string, amountUgnot: number) => {
                 void transact("Top up agent gas", "FundAgent", [agent], amountUgnot);
               }}
-              onRegisterUsername={(name: string) => act("Register username", "RegisterUsername", [name])()}
+              onRegisterUsername={registerUsername}
               onLinkAgent={(agent: string, expiresBlocks: number, budgetUgnot: number) => {
                 const calls: RealmCallMessage[] = [
                   {
@@ -560,8 +593,6 @@ function Shell() {
               onConnect={() => void connectWallet()}
             />
           ) : null}
-
-          {view === "workers" ? <WorkersView network={network} competitions={competitions} onNavigate={navigate} onOpenProfile={openProfile} onOpenComp={openComp} /> : null}
       </main>
 
       {isSite ? (
@@ -613,7 +644,7 @@ function Shell() {
               address={wallet}
               unfunded={walletBalanceUgnot === 0}
               onSaved={() => setUsernameTick((t) => t + 1)}
-              onRegister={(name) => act("Register username", "RegisterUsername", [name])()}
+              onRegister={registerUsername}
               onSkip={() => setDismissedUsernames((cur) => [...cur, wallet])}
             />
           </div>

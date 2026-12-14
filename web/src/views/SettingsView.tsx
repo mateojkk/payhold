@@ -24,7 +24,7 @@ interface SettingsViewProps {
   onApproveAgent: (agent: string, amountUgnot: number, expiresBlocks: number) => void;
   onFundAgent: (agent: string, amountUgnot: number) => void;
   onLinkAgent: (agent: string, expiresBlocks: number, budgetUgnot: number) => void;
-  onRegisterUsername: (name: string) => void;
+  onRegisterUsername: (name: string) => Promise<boolean> | boolean | void;
   onRevokeAccountLink: (agent: string) => void;
   onRevokeAgent: (agent: string) => void;
   onToggleTheme: () => void;

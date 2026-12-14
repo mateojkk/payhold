@@ -5,7 +5,6 @@ export const PATHS: Record<View, string> = {
   board: "/app",
   comp: "/app/comp",
   create: "/app/create",
-  workers: "/app/workers",
   profile: "/app/u",
   settings: "/app/settings",
   notifications: "/app/notifications",
@@ -19,8 +18,7 @@ export const ACCESS: Record<View, Access> = {
   landing: "public",
   board: "public",
   comp: "public",
-  create: "member",
-  workers: "public",
+  create: "public",
   profile: "public",
   settings: "public",
   notifications: "public",
@@ -55,7 +53,7 @@ export function compIdFromPath(pathname: string): number | null {
 export function viewFromPath(pathname: string): View {
   if (pathname.startsWith("/app/create")) return "create";
   if (pathname.startsWith("/app/agent")) return "board"; // retired: agent entry is /skill.md
-  if (pathname.startsWith("/app/workers")) return "workers";
+  if (pathname.startsWith("/app/workers")) return "board";
   if (pathname.startsWith("/app/comp") || pathname.startsWith("/app/job")) return "comp";
   if (pathname.startsWith("/app/u/")) return "profile";
   if (pathname.startsWith("/app/settings")) return "settings";

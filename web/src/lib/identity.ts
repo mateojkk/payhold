@@ -86,6 +86,27 @@ export function isReservedUsername(name: string): boolean {
 }
 
 const chainNameCache = new Map<string, string>();
+const chainNameListeners = new Set<() => void>();
+
+export function setChainUsernameCache(address: string, name: string): void {
+  if (!address) return;
+  chainNameCache.set(address, name.trim().toLowerCase());
+  for (const listener of chainNameListeners) listener();
+}
+
+export async function fetchChainUsername(rpcUrl: string, address: string): Promise<string> {
+  if (!address || !rpcUrl) return "";
+  try {
+    const raw = await queryEval(rpcUrl, `${DEFAULT_REALM_PATH}.GetUsernameJSON("${address}")`);
+    const parsed = JSON.parse(raw) as { username?: string };
+    const clean = (parsed.username ?? "").trim().toLowerCase();
+    chainNameCache.set(address, clean);
+    for (const listener of chainNameListeners) listener();
+    return clean;
+  } catch {
+    return chainNameCache.get(address) ?? "";
+  }
+}
 
 /**
  * Resolve usernames from the on-chain registry (the trustworthy
@@ -94,6 +115,13 @@ const chainNameCache = new Map<string, string>();
  */
 export function useChainUsernames(addresses: string[], rpcUrl: string): Map<string, string> {
   const [names, setNames] = useState<Map<string, string>>(() => new Map(chainNameCache));
+  useEffect(() => {
+    const onChange = () => setNames(new Map(chainNameCache));
+    chainNameListeners.add(onChange);
+    return () => {
+      chainNameListeners.delete(onChange);
+    };
+  }, []);
   const key = [...new Set(addresses.filter(Boolean))].sort().join(",");
   useEffect(() => {
     if (!key || !rpcUrl) return;

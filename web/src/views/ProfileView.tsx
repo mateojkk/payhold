@@ -16,7 +16,7 @@ interface ProfileViewProps {
   entries: EntryRecord[];
   height: number | null;
   onOpenComp: (id: number) => void;
-  onRegisterUsername: (name: string) => void;
+  onRegisterUsername: (name: string) => Promise<boolean> | boolean | void;
 }
 
 export function ProfileView({
@@ -86,6 +86,7 @@ export function ProfileView({
           <span>Pick a username for this wallet.</span>
           <UsernamePrompt
             address={address}
+            unfunded={balanceUgnot === 0}
             onRegister={onRegisterUsername}
             onSaved={() => setSavedTick((t) => t + 1)}
           />

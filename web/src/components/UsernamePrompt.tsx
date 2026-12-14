@@ -6,26 +6,38 @@ interface UsernamePromptProps {
   initial?: string;
   unfunded?: boolean;
   onSaved: (name: string) => void;
-  onRegister?: (name: string) => void;
+  onRegister?: (name: string) => Promise<boolean> | boolean | void;
   onSkip?: () => void;
 }
 
 export function UsernamePrompt({ address, initial = "", unfunded = false, onSaved, onRegister, onSkip }: UsernamePromptProps) {
   const [name, setName] = useState(initial);
   const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
-  function submit() {
+  async function submit() {
+    if (saving) return;
     const clean = name.trim().toLowerCase();
     const problem = validateUsername(clean);
     if (problem) {
       setError(problem);
       return;
     }
+    if (!unfunded && onRegister) {
+      setSaving(true);
+      setError(null);
+      try {
+        const ok = await onRegister(clean);
+        if (ok === false) {
+          setError("Could not register on-chain. Switch Adena to Onyx (onyx-1) and approve the transaction.");
+          return;
+        }
+      } finally {
+        setSaving(false);
+      }
+    }
     setUsername(address, clean);
     onSaved(clean);
-    if (!unfunded) {
-      onRegister?.(clean);
-    }
   }
 
   return (
@@ -33,7 +45,7 @@ export function UsernamePrompt({ address, initial = "", unfunded = false, onSave
       className="username-prompt"
       onSubmit={(e) => {
         e.preventDefault();
-        submit();
+        void submit();
       }}
     >
       <input
@@ -46,11 +58,12 @@ export function UsernamePrompt({ address, initial = "", unfunded = false, onSave
         aria-label="Choose a username"
         autoComplete="off"
         spellCheck={false}
+        disabled={saving}
         autoFocus
       />
       <div className="username-prompt__actions">
-        <button type="submit" className="btn btn--primary btn--small">
-          {unfunded ? "Save locally" : "Save"}
+        <button type="submit" className="btn btn--primary btn--small" disabled={saving}>
+          {saving ? "Registering…" : unfunded ? "Save locally" : "Save"}
         </button>
         {onSkip ? (
           <button type="button" className="btn btn--ghost btn--small" onClick={onSkip}>

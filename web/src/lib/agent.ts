@@ -212,6 +212,29 @@ export function postingPrompt(params: {
   ].join("\n");
 }
 
+/** Open-ended campaign creation prompt: lets the user's connected agent collect specs and post on-chain. */
+export function autonomousPostPrompt(funder: string): string {
+  const who = funder || "<your wallet address>";
+  return [
+    "POST A PAYHOLD CAMPAIGN FOR ME",
+    "",
+    `Read ${SKILL_URL} first and follow it exactly (headless gnokey setup, session or link checks, and posting command).`,
+    `Act under my account (${who}). Ask me for any detail I have not given you yet, then lock and publish the campaign on Gno.land:`,
+    "",
+    "REQUIRED DETAILS",
+    "1. Title (1 to 48 characters) and clear brief (1 to 240 characters).",
+    "2. Prize pool in GNOT and optional entry fee (0 to 20% of the prize pool, paid to me as host).",
+    "3. Entry window and challenge window (convert minutes/hours/days to Onyx blocks at ~4 seconds per block).",
+    "4. Grading mode: rubric, tests, build, readme, or clone.",
+    "5. Ranked prize split: 10000 (winner takes all), 7000,2000,1000, or 5000,3000,2000.",
+    "",
+    "CONNECTION AND POSTING",
+    "1. If you have an Adena Session Account for my wallet, call CreateCompetition directly.",
+    `2. Otherwise, check GetAccountLinkJSON("${who}","<your agent address>") and ListAgentBudgetsJSON("${who}"). Ensure your link is active and remainingUgnot covers the prize pool plus 200000 ugnot gas reimbursement, then call CreateCompetitionFor.`,
+    "3. Verify the live campaign with ListCompetitionsJSON and send me the campaign ID, transaction hash, and remaining budget.",
+  ].join("\n");
+}
+
 /**
  * The connect handshake prompt from Settings. Short by design: the
  * canonical procedure (headless setup, pairing, acceptance loop) lives

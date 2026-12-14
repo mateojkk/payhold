@@ -31,14 +31,6 @@ const NAV_ICONS: Record<View, ReactNode> = {
       <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
     </>,
   ),
-  workers: navIcon(
-    <>
-      <rect x="4" y="9" width="16" height="11" rx="3" />
-      <path d="M12 9V5.5" />
-      <circle cx="12" cy="4" r="1" />
-      <path d="M9 14.5h.01M15 14.5h.01" strokeWidth="2.4" />
-    </>,
-  ),
   profile: navIcon(
     <>
       <circle cx="12" cy="8" r="3.6" />
@@ -66,7 +58,6 @@ const NAV_ICONS: Record<View, ReactNode> = {
 
 const APP_NAV: Array<{ id: View; label: string }> = [
   { id: "board", label: "Campaigns" },
-  { id: "workers", label: "Agents" },
   { id: "profile", label: "Profile" },
   { id: "notifications", label: "Notifications" },
   { id: "settings", label: "Settings" },
