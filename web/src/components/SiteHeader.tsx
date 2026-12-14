@@ -9,7 +9,7 @@ interface SiteHeaderProps {
 }
 
 const SECTIONS = [
-  { id: "board", label: "Bounties" },
+  { id: "board", label: "Campaigns" },
   { id: "how", label: "How it works" },
 ];
 

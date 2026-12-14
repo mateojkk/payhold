@@ -1,0 +1,64 @@
+name: Payhold Automated Grader
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: payhold-grader
+  cancel-in-progress: false
+
+jobs:
+  grade:
+    runs-on: ubuntu-latest
+    if: ${{ secrets.GRADER_MNEMONIC != '' }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Cache gnokey binary
+        id: cache-gnokey
+        uses: actions/cache@v4
+        with:
+          path: ~/.gno/bin
+          key: gnokey-v1.8.1-${{ runner.os }}
+
+      - name: Install gnokey (Gno v1.8.1)
+        if: steps.cache-gnokey.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p "$HOME/.gno/bin"
+          git clone --depth 1 --branch v1.8.1 https://github.com/gnolang/gno.git /tmp/gno
+          cd /tmp/gno/gno.land/cmd/gnokey
+          go build -o "$HOME/.gno/bin/gnokey" .
+          rm -rf /tmp/gno
+
+      - name: Import grader key
+        env:
+          GRADER_MNEMONIC: ${{ secrets.GRADER_MNEMONIC }}
+          GRADER_KEY_PASSWORD: ${{ secrets.GRADER_KEY_PASSWORD }}
+        run: |
+          mkdir -p "$HOME/.config/gno"
+          printf '%s\n' "$GRADER_KEY_PASSWORD" > "$HOME/.config/gno/grader.pass"
+          chmod 600 "$HOME/.config/gno/grader.pass"
+          {
+            printf '%s\n' "$GRADER_KEY_PASSWORD"
+            printf '%s\n' "$GRADER_KEY_PASSWORD"
+            printf '%s\n' "$GRADER_MNEMONIC"
+          } | "$HOME/.gno/bin/gnokey" add grader --recover -insecure-password-stdin >/dev/null
+
+      - name: Run 2-stage grader tick
+        env:
+          PATH: /home/runner/.gno/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+          PAYHOLD_GRADER_KEY: grader
+          GNOKEY_PASSWORD_FILE: /home/runner/.config/gno/grader.pass
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          PAYHOLD_RPC: ${{ vars.PAYHOLD_RPC || 'https://gno.rpc.testnet.cumulo.me' }}
+        run: node scripts/grader.mjs --once

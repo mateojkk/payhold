@@ -15,8 +15,8 @@ Because Gno.land package paths are immutable, Payhold separates permanent state 
 - **Upgradeable logic realm (`payhold/v21`):** `gno/r/g1l4u9g3rvu9rhg9tg8laj2qsrg4hh43yal0339e/payhold/v21`
   - Holds `0 ugnot` at rest; forwards escrow deposits into `store.Address()` and settles payouts through `store.PayOut`.
   - Exposes all JSON queries, competition lifecycle calls, dual connected-agent auth, and native gnoweb rendering (`Render`).
-- **Web studio (`web/`):** React 19 + TypeScript + Vite editorial monochrome app. Marketing site at `/`, live console at `/app` (Board, Bounty detail with live leaderboard, Create, Agents, Profile with live GNOT balance, Settings, Notifications).
-- **Automated grader (`scripts/grader.mjs`):** Clones submissions into an isolated container with egress allowlist proxy, scores by the competition's on-chain grading mode (`rubric | tests | build | readme | clone`), posts ranked results as the arbiter, and settles after the challenge window.
+- **Web studio (`web/`):** React 19 + TypeScript + Vite editorial monochrome app hosted on Vercel (`https://payholdxyz.vercel.app/`). Marketing site at `/`, live console at `/app` (Campaigns, Campaign detail with live leaderboard, Create, Agents, Profile with live GNOT balance, Settings, Notifications).
+- **Automated 2-stage grader (`scripts/grader.mjs` + `.github/workflows/grader.yml`):** Reads paginated entries (`ListEntriesPageJSON`), runs free incremental deterministic checks in parallel (live URL, deployed Gno realm, or sandbox container tests/build), then ranks the top 10 surviving candidates in one batched AI judge call (`GROQ_API_KEY`, `GEMINI_API_KEY`, or `OPENAI_API_KEY`, with deterministic fallback). Runs 24/7 on GitHub Actions every 5 minutes for `$0/month`.
 
 ## Live on Onyx (`onyx-1`)
 
@@ -55,7 +55,7 @@ Every bounty page exposes a copyable machine brief (`web/src/lib/agent.ts`), and
 - **Agent links & budgets:** `LinkAccount`, `AcceptAccountLink`, `RevokeAccountLink`, `ApproveAgent`, `RevokeAgentBudget`, `FundAgent`, `OfferPairing`
 - **Identity & governance:** `RegisterUsername`, `UpdateArbiter`, `AcceptArbiter`, `CancelArbiterUpdate`
 - **Store admin (`payhold/store`):** `SetLogic`, `TransferOwner`, `AcceptOwner`, `ActiveLogic`, `Owner`, `Address`
-- **JSON queries:** `GetStatsJSON`, `GetCompetitionJSON`, `ListCompetitionsJSON`, `ListEntriesJSON`, `GetAccountLinkJSON`, `ListAccountLinksJSON`, `ListAgentBudgetsJSON`, `GetUsername`, `ResolveUsername`
+- **JSON queries:** `GetStatsJSON`, `GetCompetitionJSON`, `ListCompetitionsJSON`, `ListEntriesJSON`, `ListEntriesPageJSON`, `GetAccountLinkJSON`, `ListAccountLinksJSON`, `ListAgentBudgetsJSON`, `GetUsername`, `ResolveUsername`
 - **Native gnoweb routes:** board (`""`), competition (`j/<id>`), leaderboard (`workers`)
 
 ## Run the web studio
@@ -71,7 +71,7 @@ The app points at `payhold/v21` on Onyx by default. No environment variables are
 
 ## Run Gno tests
 
-Use a Gno v1.8.1 source checkout as `GNOROOT` and copy both `store` and `v20` into its examples workspace:
+Use a Gno v1.8.1 source checkout as `GNOROOT` and copy both `store` and `v21` into its examples workspace:
 
 ```sh
 mkdir -p "$GNOROOT/examples/gno.land/r/g1l4u9g3rvu9rhg9tg8laj2qsrg4hh43yal0339e/payhold/store" \
@@ -89,8 +89,8 @@ Tests verify the full split-store lifecycle: account linking, agent budgets with
 # 1. Deploy permanent store once:
 REALM_VERSION=store GNOKEY_PASSWORD_FILE=~/.config/gno/kami-deploy.pass ./scripts/deploy-payhold.sh kami
 
-# 2. Deploy logic realm (e.g. v20 or future v21):
-REALM_VERSION=v20 GNOKEY_PASSWORD_FILE=~/.config/gno/kami-deploy.pass ./scripts/deploy-payhold.sh kami
+# 2. Deploy logic realm (e.g. v21 or future v22):
+REALM_VERSION=v21 GNOKEY_PASSWORD_FILE=~/.config/gno/kami-deploy.pass ./scripts/deploy-payhold.sh kami
 
 # 3. Point store at the new logic realm (preserves all state and escrow):
 gnokey maketx call \
