@@ -352,7 +352,7 @@ export function CompetitionView(props: CompetitionViewProps) {
             <p className="bounty-spec-note">{GRADING_DETAIL[comp.grading] ?? GRADING_DETAIL.rubric}</p>
 
             <div className="job-detail__actions">
-              {isGrader && (comp.state === "OPEN" || comp.state === "JUDGING") && comp.entries > 0 ? (
+              {(isGrader || isSponsor) && (comp.state === "OPEN" || comp.state === "JUDGING") && comp.entries > 0 ? (
                 <div className="job-detail__submit">
                   <label className="field">
                     <span className="field__label">Winners, in rank order</span>

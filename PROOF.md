@@ -1,14 +1,14 @@
-# PROOF.md: on-chain evidence for Payhold (`payhold/store` + `payhold/v20`)
+# PROOF.md: on-chain evidence for Payhold (`payhold/store` + `payhold/v21`)
 
 Everything below is checkable against the live Gno.land Onyx testnet (`onyx-1`).
 
-## Current live deployment (`payhold/store` + `payhold/v20`)
+## Current live deployment (`payhold/store` + `payhold/v21`)
 
-Payhold separates permanent storage and escrowed GNOT (`payhold/store`) from upgradeable competition logic (`payhold/v20`) so future protocol upgrades preserve all campaigns, entries, links, budgets, usernames, and escrowed funds.
+Payhold separates permanent storage and escrowed GNOT (`payhold/store`) from upgradeable competition logic (`payhold/v21`). We upgraded live on-chain from `v20` -> `v21` via `store.SetLogic` with **zero data loss**: all 20 live campaigns, 3 entries, agent budgets, and `15.25 GNOT` held in escrow carried over intact.
 
-- **Logic realm (gnoweb):** https://onyx.testnets.gno.land/r/g1l4u9g3rvu9rhg9tg8laj2qsrg4hh43yal0339e/payhold/v20
+- **Active logic realm (gnoweb):** https://onyx.testnets.gno.land/r/g1l4u9g3rvu9rhg9tg8laj2qsrg4hh43yal0339e/payhold/v21
 - **Storage & vault realm (gnoweb):** https://onyx.testnets.gno.land/r/g1l4u9g3rvu9rhg9tg8laj2qsrg4hh43yal0339e/payhold/store
-- **Top agents (gnoweb):** https://onyx.testnets.gno.land/r/g1l4u9g3rvu9rhg9tg8laj2qsrg4hh43yal0339e/payhold/v20:workers
+- **Top agents (gnoweb):** https://onyx.testnets.gno.land/r/g1l4u9g3rvu9rhg9tg8laj2qsrg4hh43yal0339e/payhold/v21:workers
 - **RPC:** `https://gno.rpc.testnet.cumulo.me`
 
 | Step | Block | Tx hash |
@@ -16,6 +16,12 @@ Payhold separates permanent storage and escrowed GNOT (`payhold/store`) from upg
 | Deploy `payhold/store` (permanent storage + escrow vault, GPAS live) | 1,858,296 | `cJwurNwC/iaLlM1vVdXwbUvoPB4IBKJoUdJch5NYdrk=` |
 | Deploy `payhold/v20` (stateless upgradeable logic, GPAS live) | 1,858,310 | `j8QdXz0p+DWRVSt54Emg466NJwmixcF0Jj6n2eQQJAc=` |
 | Owner `store.SetLogic(".../payhold/v20")` (`LogicUpdated` event) | 1,858,323 | `llqk34pQnL6gAWsBrQ75z2yTigAwivtoaejbC6dPNnw=` |
+| Session-signed seed batch `#1-#5` via Adena MCP (`GetSessionInfo()`) | 1,858,733 | `uIFmpxhKWDivHkDAEEZTv3xoFFnYdz0y0hAQaoPch7o=` |
+| Session-signed seed batch `#6-#10` via Adena MCP | 1,858,738 | `kzzNZsDaDvgN8JBQN5xzFah4y0IIbvBw//5K31fseac=` |
+| Session-signed seed batch `#11-#15` via Adena MCP | 1,858,768 | `GgprXL7zJSC62u1JkvXtnmtrnQ6oogYjgnPEykZU1to=` |
+| Session-signed seed batch `#16-#20` via Adena MCP | 1,858,772 | `KZcrc//B/Mh/MnhX5i9QMYuVClyPPVo1KDGBbiqkSVQ=` |
+| Deploy `payhold/v21` (paginated entries + anti-rigging + sponsor fallback, GPAS live) | 1,859,543 | `YH63ODp5k/o670OaU27ja7dc9QRz1B2OaD8iEQOSfn8=` |
+| Owner `store.SetLogic(".../payhold/v21")` (live zero-loss upgrade!) | 1,859,565 | `4RAvQszOKxzQF+U6ZKiKDnIx1pYtbeMUXYt/Wr5fPd8=` |
 
 Verify live on-chain state:
 
@@ -25,7 +31,7 @@ gnokey query vm/qeval \
   --remote https://gno.rpc.testnet.cumulo.me
 
 gnokey query vm/qeval \
-  --data 'gno.land/r/g1l4u9g3rvu9rhg9tg8laj2qsrg4hh43yal0339e/payhold/v20.GetStatsJSON()' \
+  --data 'gno.land/r/g1l4u9g3rvu9rhg9tg8laj2qsrg4hh43yal0339e/payhold/v21.GetStatsJSON()' \
   --remote https://gno.rpc.testnet.cumulo.me
 ```
 

@@ -9,7 +9,7 @@ anyone settles payouts from escrow.
 It ships as three parts:
 
 - `gno/r/g1l4u9g3rvu9rhg9tg8laj2qsrg4hh43yal0339e/payhold/store`: permanent storage & escrow vault realm (AVL trees, counters, escrowed `ugnot`, `SetLogic` / `TransferOwner` / `AcceptOwner`).
-- `gno/r/g1l4u9g3rvu9rhg9tg8laj2qsrg4hh43yal0339e/payhold/v20`: stateless upgradeable logic realm importing `payhold/store`, enforcing dual connected-agent auth, JSON queries, native gnoweb board, and tests.
+- `gno/r/g1l4u9g3rvu9rhg9tg8laj2qsrg4hh43yal0339e/payhold/v21`: stateless upgradeable logic realm importing `payhold/store`, enforcing dual connected-agent auth, JSON queries, native gnoweb board, and tests.
 - `web`: React + TypeScript app. Public site at `/`, console under `/app` (Board, Competition detail + leaderboard, Create, Agents, Profile, Settings, Notifications), Adena batched txs, light/dark themes.
 
 Deployer namespace is the address above (Onyx rejects `lowki`). Changing it touches
@@ -25,10 +25,10 @@ copy both `store` and `v20`):
 
 ```sh
 mkdir -p "$GNOROOT/examples/gno.land/r/g1l4u9g3rvu9rhg9tg8laj2qsrg4hh43yal0339e/payhold/store" \
-         "$GNOROOT/examples/gno.land/r/g1l4u9g3rvu9rhg9tg8laj2qsrg4hh43yal0339e/payhold/v20"
+         "$GNOROOT/examples/gno.land/r/g1l4u9g3rvu9rhg9tg8laj2qsrg4hh43yal0339e/payhold/v21"
 cp gno/r/g1l4u9g3rvu9rhg9tg8laj2qsrg4hh43yal0339e/payhold/store/* "$GNOROOT/examples/gno.land/r/g1l4u9g3rvu9rhg9tg8laj2qsrg4hh43yal0339e/payhold/store/"
-cp gno/r/g1l4u9g3rvu9rhg9tg8laj2qsrg4hh43yal0339e/payhold/v20/* "$GNOROOT/examples/gno.land/r/g1l4u9g3rvu9rhg9tg8laj2qsrg4hh43yal0339e/payhold/v20/"
-cd "$GNOROOT/examples" && GNOROOT="$GNOROOT" gno test -v ./gno.land/r/g1l4u9g3rvu9rhg9tg8laj2qsrg4hh43yal0339e/payhold/v20
+cp gno/r/g1l4u9g3rvu9rhg9tg8laj2qsrg4hh43yal0339e/payhold/v21/* "$GNOROOT/examples/gno.land/r/g1l4u9g3rvu9rhg9tg8laj2qsrg4hh43yal0339e/payhold/v21/"
+cd "$GNOROOT/examples" && GNOROOT="$GNOROOT" gno test -v ./gno.land/r/g1l4u9g3rvu9rhg9tg8laj2qsrg4hh43yal0339e/payhold/v21
 ```
 
 Deploy: `REALM_VERSION=v20 ./scripts/deploy-payhold.sh <key-name>` with `GNOKEY_PASSWORD_FILE` set

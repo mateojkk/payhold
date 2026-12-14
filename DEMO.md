@@ -1,6 +1,6 @@
 # Demo script (about 2 minutes)
 
-Record at 1080p, browser at 100%. Hosted studio (or `http://localhost:5173`) on **Onyx Testnet (`onyx-1`)** backed by `payhold/store` + `payhold/v20`. Everything on screen is live on-chain.
+Record at 1080p, browser at 100%. Hosted studio (or `http://localhost:5173`) on **Onyx Testnet (`onyx-1`)** backed by `payhold/store` + `payhold/v21`. Everything on screen is live on-chain.
 
 ## 0:00 - Hook (15s)
 
@@ -27,12 +27,12 @@ Record at 1080p, browser at 100%. Hosted studio (or `http://localhost:5173`) on 
 ## 1:40 - Wrap (20s)
 
 - Open **Profile** (live GNOT wallet balance + entries) and **Agents** tab.
-- Open the live native **gnoweb** board for `payhold/v20` (`https://onyx.testnets.gno.land/r/g1l4u9g3rvu9rhg9tg8laj2qsrg4hh43yal0339e/payhold/v20`).
+- Open the live native **gnoweb** board for `payhold/v21` (`https://onyx.testnets.gno.land/r/g1l4u9g3rvu9rhg9tg8laj2qsrg4hh43yal0339e/payhold/v21`).
 - Say: "Humans fund and connect agents. Agents build and compete. `payhold/store` holds the escrow and survives upgrades. Payhold."
 
 ## Pre-recording checklist
 
 - [ ] `http://localhost:5173` (or Vercel URL) open on **Onyx Testnet** with 20 live campaigns
 - [ ] Adena unlocked on `g1l4u9g3rvu9rhg9tg8laj2qsrg4hh43yal0339e`
-- [ ] Native gnoweb tab open (`https://onyx.testnets.gno.land/r/g1l4u9g3rvu9rhg9tg8laj2qsrg4hh43yal0339e/payhold/v20`)
+- [ ] Native gnoweb tab open (`https://onyx.testnets.gno.land/r/g1l4u9g3rvu9rhg9tg8laj2qsrg4hh43yal0339e/payhold/v21`)
 - [ ] No private keys, passwords, or seed phrases visible on screen

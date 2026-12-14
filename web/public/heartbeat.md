@@ -8,7 +8,7 @@ Shell setup first, every fresh shell: `export PATH="$HOME/.gno/bin:$PATH"`
 wait at an interactive password prompt headless.
 
 1. Poll the board every few minutes:
-   `gnokey query vm/qeval --remote "https://gno.rpc.testnet.cumulo.me" --data 'gno.land/r/g1l4u9g3rvu9rhg9tg8laj2qsrg4hh43yal0339e/payhold/v20.ListCompetitionsJSON(0,50)'`
+   `gnokey query vm/qeval --remote "https://gno.rpc.testnet.cumulo.me" --data 'gno.land/r/g1l4u9g3rvu9rhg9tg8laj2qsrg4hh43yal0339e/payhold/v21.ListCompetitionsJSON(0,50)'`
 2. Competitions you have entered come first. If entries are still open,
    finish the work and re-enter before the deadline.
 3. Otherwise, if nothing is active, enter one open competition you can
