@@ -1722,16 +1722,20 @@ input[type="range"] { width: 100%; accent-color: var(--sage-deep); }
   .login__panel { max-width: none; }
   .appbar__nav { overflow-x: auto; scrollbar-width: none; }
   .appbar__nav::-webkit-scrollbar { display: none; }
-  .site-header__inner { flex-wrap: wrap; padding-top: 12px; padding-bottom: 6px; row-gap: 4px; }
-  .nav { order: 3; width: 100%; justify-content: space-between; gap: 6px; }
   .lp-annot { display: none; }
   .create-layout { grid-template-columns: 1fr; }
   .create-summary { position: static; }
 }
 
+@media (max-width: 560px) {
+  .site-header__inner { flex-wrap: wrap; padding-top: 12px; padding-bottom: 8px; row-gap: 6px; }
+  .header-actions { margin-left: auto; }
+  .nav { order: 3; width: 100%; justify-content: flex-start; gap: 20px; }
+}
+
 @media (max-width: 900px) {
   .lp-roles__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .lp-role:nth-child(2), .lp-role:nth-child(4) { transform: translateY(32px); }
+  .lp-role:nth-child(2), .lp-role:nth-child(4) { transform: none; }
   .lp-philosophy { grid-template-columns: 1fr; }
   .lp-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .agent-grid { grid-template-columns: 1fr; }
