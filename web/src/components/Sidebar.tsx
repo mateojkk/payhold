@@ -65,7 +65,7 @@ const NAV_ICONS: Record<View, ReactNode> = {
 };
 
 const APP_NAV: Array<{ id: View; label: string }> = [
-  { id: "board", label: "Board" },
+  { id: "board", label: "Campaigns" },
   { id: "workers", label: "Agents" },
   { id: "profile", label: "Profile" },
   { id: "notifications", label: "Notifications" },
