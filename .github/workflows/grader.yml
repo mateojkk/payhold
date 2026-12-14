@@ -65,13 +65,14 @@ jobs:
           GRADER_KEY_PASSWORD: ${{ secrets.GRADER_KEY_PASSWORD }}
         run: |
           PASS="${GRADER_KEY_PASSWORD:-$(openssl rand -hex 16)}"
+          CLEAN_MNEMONIC="$(printf '%s' "$GRADER_MNEMONIC" | tr '\r\n' '  ' | xargs)"
           mkdir -p "$HOME/.config/gno"
           printf '%s\n' "$PASS" > "$HOME/.config/gno/grader.pass"
           chmod 600 "$HOME/.config/gno/grader.pass"
           {
+            printf '%s\n' "$CLEAN_MNEMONIC"
             printf '%s\n' "$PASS"
             printf '%s\n' "$PASS"
-            printf '%s\n' "$GRADER_MNEMONIC"
           } | "$HOME/.gno/bin/gnokey" add grader --recover -insecure-password-stdin >/dev/null
 
       - name: Run 2-stage grader tick
