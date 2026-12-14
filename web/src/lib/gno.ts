@@ -1,6 +1,6 @@
 import type { CompetitionRecord, EntryRecord, PayholdStats } from "../types/payhold";
 
-export const DEFAULT_REALM_PATH = "gno.land/r/g1l4u9g3rvu9rhg9tg8laj2qsrg4hh43yal0339e/payhold/v17";
+export const DEFAULT_REALM_PATH = "gno.land/r/g1l4u9g3rvu9rhg9tg8laj2qsrg4hh43yal0339e/payhold/v19";
 
 export type NetworkId = "local" | "onyx";
 
@@ -267,6 +267,41 @@ export async function fetchCompetitionEntries(
 }
 
 /** Latest chain height for deadline countdowns (ABCI status). */
+export async function fetchBalanceUgnot(rpcUrl: string, address: string): Promise<number | null> {
+  if (!rpcUrl || !address) return null;
+  try {
+    const response = await rpcPost(
+      rpcUrl,
+      {
+        jsonrpc: "2.0",
+        id: Date.now(),
+        method: "abci_query",
+        params: {
+          path: `bank/balances/${address}`,
+          data: "",
+        },
+      },
+      2,
+      4_000,
+    );
+    const payload = (await response.json()) as {
+      result?: {
+        response?: {
+          ResponseBase?: { Data?: string | null };
+          Value?: string | null;
+        };
+      };
+    };
+    const encoded = payload.result?.response?.ResponseBase?.Data ?? payload.result?.response?.Value;
+    if (!encoded) return 0;
+    const raw = fromBase64(encoded).replace(/"/g, "").trim();
+    const match = raw.match(/(?:^|,)(\d+)ugnot(?:,|$)/);
+    return match ? Number(match[1]) : 0;
+  } catch {
+    return null;
+  }
+}
+
 export async function fetchChainHeight(rpcUrl: string): Promise<number | null> {
   try {
     const response = await rpcPost(

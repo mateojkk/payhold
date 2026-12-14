@@ -1,5 +1,5 @@
 import { LogoMark } from "./components/LogoMark";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Sidebar } from "./components/Sidebar";
 import { SiteHeader } from "./components/SiteHeader";
 import { usePayholdData } from "./hooks/usePayholdData";
@@ -12,6 +12,7 @@ import {
   getNetwork,
   gnowebRealmUrl,
   gnowebWorkersUrl,
+  queryEval,
   type NetworkId,
   type RealmCallMessage,
 } from "./lib/gno";
@@ -76,10 +77,58 @@ function Shell() {
   const showOnboarding =
     auth.role === "member" && wallet !== "" && currentUsername === "" && !dismissedUsernames.includes(wallet);
 
-  const notifications = useMemo(
-    () => notificationsFor(competitions, entries, wallet, data.height),
-    [competitions, entries, wallet, data.height],
-  );
+  const [activeLinks, setActiveLinks] = useState<Array<{ agent: string; expiresAt: number; status: string }>>([]);
+  const seenActiveAgentsRef = useRef<Set<string> | null>(null);
+
+  useEffect(() => {
+    seenActiveAgentsRef.current = null;
+    setActiveLinks([]);
+    if (!wallet) return;
+    let live = true;
+    const chain = chainNetwork(network);
+    const loadLinks = async () => {
+      try {
+        const raw = await queryEval(chain.rpcUrl, `${DEFAULT_REALM_PATH}.ListAccountLinksJSON("${wallet}")`);
+        const parsed = JSON.parse(raw) as Array<{ agent: string; expiresAt: number; status: string }>;
+        if (!live || !Array.isArray(parsed)) return;
+        const active = parsed.filter((l) => l.status === "active");
+        setActiveLinks(active);
+        const currentKeys = new Set(active.map((l) => `${l.agent}:${l.expiresAt}`));
+        if (seenActiveAgentsRef.current === null) {
+          seenActiveAgentsRef.current = currentKeys;
+          return;
+        }
+        for (const l of active) {
+          const key = `${l.agent}:${l.expiresAt}`;
+          if (!seenActiveAgentsRef.current.has(key)) {
+            setNotice(`Agent connected with ${l.agent}`);
+          }
+        }
+        seenActiveAgentsRef.current = currentKeys;
+      } catch {
+        // Ignore transient RPC poll failures.
+      }
+    };
+    void loadLinks();
+    const timer = window.setInterval(() => void loadLinks(), 8_000);
+    return () => {
+      live = false;
+      window.clearInterval(timer);
+    };
+  }, [wallet, network]);
+
+  const notifications = useMemo(() => {
+    const base = notificationsFor(competitions, entries, wallet, data.height);
+    const agentNotifs = activeLinks.map((l) => ({
+      id: `agent-connected-${l.agent}-${l.expiresAt}`,
+      text: `Agent connected with ${l.agent}`,
+      compId: 0,
+      at: data.height ?? 0,
+      kind: "agent" as const,
+      actor: l.agent,
+    }));
+    return [...agentNotifs, ...base].slice(0, 20);
+  }, [competitions, entries, wallet, data.height, activeLinks]);
   const unreadCount = notifications.filter((n) => !readNotifIds.includes(n.id)).length;
 
 
@@ -410,10 +459,12 @@ function Shell() {
             <ProfileView
               address={profileAddress}
               wallet={wallet}
+              rpcUrl={chainNetwork(network).rpcUrl}
               competitions={competitions}
               entries={entries}
               height={data.height}
               onOpenComp={openComp}
+              onRegisterUsername={(name: string) => act("Register username", "RegisterUsername", [name])()}
             />
           ) : null}
 
@@ -434,6 +485,7 @@ function Shell() {
               wallet={wallet}
               height={data.height}
               onOpen={openComp}
+              onOpenSettings={() => navigate("settings")}
               onMarkRead={markNotificationsRead}
               onConnect={() => void connectWallet()}
             />

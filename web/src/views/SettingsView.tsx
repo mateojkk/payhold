@@ -126,8 +126,8 @@ export function SettingsView({
                 ? "Expired. Link again to re-offer."
                 : "Not linked yet.";
 
-  function checkPairingCode() {
-    const raw = pairingCode.trim();
+  function connectFromPairing(input: string, autoTriggered = false) {
+    const raw = input.trim();
     const pairMatch = raw.match(/^(?:PAYHOLD-)?(\d{8})-(g1[0-9a-z]{38})$/i);
     if (pairMatch) {
       const code = pairMatch[1]!;
@@ -138,11 +138,15 @@ export function SettingsView({
       }
       setAgentAddr(matchedAddr);
       setPairingCode("");
+      const amount = budgetUgnot ?? 0;
       setPairingMsg(
-        `Code ${code} verified for ${displayNameResolved(matchedAddr, chainNames)} — click Link & approve below to connect and seed gas in one signature.`,
+        `Code ${code} verified for ${displayNameResolved(matchedAddr, chainNames)} — opening Adena to ${amount > 0 ? `link & approve ${formatGnot(amount)}` : "link & seed 0.5 GNOT gas"}…`,
       );
+      onLinkAgent(matchedAddr, expiryBlocks, amount);
+      setLinkInfo({ status: "pending" });
       return;
     }
+    if (autoTriggered) return;
     if (/^g1[0-9a-z]{38}$/i.test(raw)) {
       const matchedAddr = raw.toLowerCase();
       if (matchedAddr === address) {
@@ -151,7 +155,10 @@ export function SettingsView({
       }
       setAgentAddr(matchedAddr);
       setPairingCode("");
-      setPairingMsg(`Loaded ${displayNameResolved(matchedAddr, chainNames)} — click Link & approve below to connect in one signature.`);
+      const amount = budgetUgnot ?? 0;
+      setPairingMsg(`Connecting ${displayNameResolved(matchedAddr, chainNames)} — opening Adena…`);
+      onLinkAgent(matchedAddr, expiryBlocks, amount);
+      setLinkInfo({ status: "pending" });
       return;
     }
     setPairingMsg("Paste the pairing code your agent sent (PAYHOLD-12345678-g1… or its g1… address).");
@@ -252,18 +259,30 @@ export function SettingsView({
             <div className="settings__row">
               <div>
                 <h3>Pairing</h3>
-                <p>Copy the prompt below to your agent. It replies with a zero-gas pairing code — paste it here to verify.</p>
+                <p>Recommended: turn on <b>AI Agent Connection</b> in Adena Wallet (Gno session accounts — zero manual pairing or separate gas needed). For headless <code>gnokey</code> agents, copy the prompt below and paste its pairing code here.</p>
               </div>
               <span className="settings__agent-form">
                 <input
                   value={pairingCode}
-                  onChange={(e) => setPairingCode(e.target.value)}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setPairingCode(next);
+                    connectFromPairing(next, true);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && pairingCode.trim()) connectFromPairing(pairingCode, false);
+                  }}
                   placeholder="PAYHOLD-12345678-g1…"
                   aria-label="Pairing code"
                   spellCheck={false}
                 />
-                <button type="button" className="btn btn--primary btn--small" disabled={!pairingCode.trim()} onClick={checkPairingCode}>
-                  Verify code
+                <button
+                  type="button"
+                  className="btn btn--primary btn--small"
+                  disabled={!pairingCode.trim()}
+                  onClick={() => connectFromPairing(pairingCode, false)}
+                >
+                  Connect
                 </button>
               </span>
             </div>

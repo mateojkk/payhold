@@ -40,7 +40,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const REALM = "gno.land/r/g1l4u9g3rvu9rhg9tg8laj2qsrg4hh43yal0339e/payhold/v17";
+const REALM = "gno.land/r/g1l4u9g3rvu9rhg9tg8laj2qsrg4hh43yal0339e/payhold/v19";
 const RPC = process.env.PAYHOLD_RPC || "https://gno.rpc.testnet.cumulo.me";
 const FALLBACK = "https://rpc.onyx.testnets.gno.land:443";
 const KEY = process.env.PAYHOLD_GRADER_KEY || "kami";

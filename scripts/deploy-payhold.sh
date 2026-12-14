@@ -8,7 +8,7 @@ CHAIN_ID="onyx-1"
 REMOTE="${PAYHOLD_RPC:-https://gno.rpc.testnet.cumulo.me}"
 KEY_NAME="${1:-kami}"
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-REALM_VERSION="${REALM_VERSION:-v14}"
+REALM_VERSION="${REALM_VERSION:-v19}"
 REALM_PATH="gno.land/r/$ADDR/payhold/$REALM_VERSION"
 REALM_DIR="$REPO_ROOT/gno/r/$ADDR/payhold/$REALM_VERSION"
 

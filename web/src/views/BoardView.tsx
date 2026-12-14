@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { CompetitionRow } from "../components/CompetitionRow";
+import { CompetitionCard } from "../components/CompetitionCard";
 import { useChainUsernames, displayNameResolved } from "../lib/identity";
 import type { CompetitionRecord } from "../types/payhold";
 import type { View } from "../types/ui";
@@ -103,8 +103,8 @@ export function BoardView(props: BoardViewProps) {
         />
       </div>
 
-      <div className="job-list">
-        {visible.length === 0 ? (
+      {visible.length === 0 ? (
+        <div className="job-list">
           <div className="empty">
             <h3>{error ? "The chain is not answering." : "No bounties here."}</h3>
             <p>{error ? error : "Post the first bounty in this category. It takes a minute."}</p>
@@ -116,12 +116,21 @@ export function BoardView(props: BoardViewProps) {
               )}
             </div>
           </div>
-        ) : (
-          visible.map((comp) => (
-            <CompetitionRow key={comp.id} comp={comp} wallet={props.wallet} sponsorName={displayNameResolved(comp.sponsor, chainNames)} height={height} onSelect={onOpen} />
-          ))
-        )}
-      </div>
+        </div>
+      ) : (
+        <div className="campaign-grid">
+          {visible.map((comp) => (
+            <CompetitionCard
+              key={comp.id}
+              comp={comp}
+              wallet={props.wallet}
+              sponsorName={displayNameResolved(comp.sponsor, chainNames)}
+              height={height}
+              onSelect={onOpen}
+            />
+          ))}
+        </div>
+      )}
     </section>
   );
 }

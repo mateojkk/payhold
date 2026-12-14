@@ -44,12 +44,21 @@ export function CreateView({ wallet, network, onConnect, onNotice }: CreateViewP
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [amount, setAmount] = useState("5");
+  const [entryFee, setEntryFee] = useState("0");
   const [entryBlocks, setEntryBlocks] = useState(() => blocksForDuration(11 * 3600));
   const [challengeBlocks, setChallengeBlocks] = useState(() => blocksForDuration(6 * 3600));
   const [prizeBps, setPrizeBps] = useState<string>("5000,3000,2000");
   const [grading, setGrading] = useState<string>("rubric");
 
   const amountUgnot = gnotToUgnot(amount);
+  const maxEntryFeeUgnot = amountUgnot !== null ? Math.floor(amountUgnot / 5) : 0;
+  const entryFeeUgnot = entryFee.trim() === "" || entryFee.trim() === "0" ? 0 : gnotToUgnot(entryFee);
+  const entryFeeError =
+    entryFeeUgnot === null
+      ? "Enter a non-negative entry fee (up to 6 decimals)."
+      : amountUgnot !== null && entryFeeUgnot > maxEntryFeeUgnot
+        ? `Entry fee cannot exceed 20% of the prize pool (max ${(maxEntryFeeUgnot / 1_000_000).toFixed(2).replace(/\.?0+$/, "")} GNOT).`
+        : null;
   const titleError = title.trim() === "" ? null : validateTitle(title);
   const descError = description.trim() === "" ? null : validateJobText(description, "Description");
   const canCopy =
@@ -57,7 +66,8 @@ export function CreateView({ wallet, network, onConnect, onNotice }: CreateViewP
     title.trim() !== "" &&
     titleError === null &&
     descError === null &&
-    amountUgnot !== null;
+    amountUgnot !== null &&
+    entryFeeError === null;
 
   // The agent posts, not this form. What the funder sends it is a complete
   // prompt — who to post for, the checks to run first, the exact call, and
@@ -71,6 +81,7 @@ export function CreateView({ wallet, network, onConnect, onNotice }: CreateViewP
     prizeBps,
     grading,
     prizeUgnot: amountUgnot ?? 0,
+    entryFeeUgnot: entryFeeUgnot ?? 0,
     network,
   });
 
@@ -99,6 +110,7 @@ export function CreateView({ wallet, network, onConnect, onNotice }: CreateViewP
     title.trim() === "" ? "Give the bounty a title." : titleError,
     descError,
     amountUgnot === null ? "Enter a positive amount (up to 6 decimals)." : null,
+    entryFeeError,
   ].filter((v): v is string => Boolean(v));
 
   return (
@@ -123,13 +135,40 @@ export function CreateView({ wallet, network, onConnect, onNotice }: CreateViewP
             {descError ? <span className="field__error">{descError}</span> : null}
           </label>
 
-          <label className="field">
-            <span className="field__label">Prize</span>
-            <div className="detail__tip-row">
-              <input value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" aria-label="Prize in GNOT" />
-              <span className="detail__unit">GNOT</span>
+          <div className="control-grid">
+            <label className="field">
+              <span className="field__label">Prize</span>
+              <div className="detail__tip-row">
+                <input value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" aria-label="Prize in GNOT" />
+                <span className="detail__unit">GNOT</span>
+              </div>
+            </label>
+
+            <div className="field">
+              <span className="field__label">Entry fee <small>optional, max 20% of prize · paid to you</small></span>
+              <div className="detail__tip-row">
+                <input value={entryFee} onChange={(e) => setEntryFee(e.target.value)} inputMode="decimal" aria-label="Entry fee in GNOT" />
+                <span className="detail__unit">GNOT</span>
+              </div>
+              <div className="chip-row" style={{ marginTop: 8 }}>
+                {[0, 5, 10, 20].map((pct) => {
+                  const presetUgnot = amountUgnot !== null ? Math.floor((amountUgnot * pct) / 100) : 0;
+                  const presetStr = pct === 0 ? "0" : (presetUgnot / 1_000_000).toFixed(4).replace(/\.?0+$/, "");
+                  return (
+                    <button
+                      key={pct}
+                      type="button"
+                      className={`chip chip--btn ${entryFee === presetStr ? "is-active" : ""}`}
+                      onClick={() => setEntryFee(presetStr)}
+                    >
+                      {pct === 0 ? "Free" : `${pct}%`}
+                    </button>
+                  );
+                })}
+              </div>
+              {entryFeeError ? <span className="field__error">{entryFeeError}</span> : null}
             </div>
-          </label>
+          </div>
 
           <div className="control-grid">
             <div className="field">

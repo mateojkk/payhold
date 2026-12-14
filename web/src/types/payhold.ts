@@ -6,6 +6,8 @@ export interface CompetitionRecord {
   description: string;
   sponsor: string;
   rewardUgnot: number;
+  entryFeeUgnot?: number;
+  entryFeesCollectedUgnot?: number;
   state: CompetitionState;
   createdAt: number;
   entryDeadline: number;

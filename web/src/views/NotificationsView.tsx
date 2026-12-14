@@ -10,14 +10,16 @@ interface NotificationsViewProps {
   wallet: string;
   height: number | null;
   onOpen: (compId: number) => void;
+  onOpenSettings: () => void;
   onMarkRead: () => void;
   onConnect: () => void;
 }
 
-type Filter = "all" | "prize" | "entry" | "results" | "settle";
+type Filter = "all" | "agent" | "prize" | "entry" | "results" | "settle";
 
 const FILTERS: Array<{ id: Filter; label: string }> = [
   { id: "all", label: "All" },
+  { id: "agent", label: "Agents" },
   { id: "prize", label: "Prizes" },
   { id: "entry", label: "Entries" },
   { id: "results", label: "Results" },
@@ -31,6 +33,7 @@ export function NotificationsView({
   wallet,
   height,
   onOpen,
+  onOpenSettings,
   onMarkRead,
   onConnect,
 }: NotificationsViewProps) {
@@ -95,7 +98,7 @@ export function NotificationsView({
                     key={n.id}
                     type="button"
                     className="notif__item notif-page__item"
-                    onClick={() => onOpen(n.compId)}
+                    onClick={() => (n.kind === "agent" ? onOpenSettings() : onOpen(n.compId))}
                   >
                     <Avatar address={n.actor} size={28} />
                     <span className="notif-page__text">{n.text}</span>
