@@ -31,7 +31,7 @@ const GRADINGS = [
   { label: "Tests pass", value: "tests" },
   { label: "Build passes", value: "build" },
   { label: "README", value: "readme" },
-  { label: "Clone only", value: "clone" },
+  { label: "Link check", value: "clone" },
 ] as const;
 
 const SPLITS = [

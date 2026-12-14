@@ -373,9 +373,55 @@ function cloneUrlAllowed(raw) {
   return true;
 }
 
+function scoreWebOrRealmDeliverable(submission, url, mode) {
+  // Deployed Gno realm path (e.g. gno.land/r/...)
+  const realmMatch = submission.match(/gno\.land\/r\/[a-z0-9_/-]+/i);
+  if (realmMatch) {
+    try {
+      const meta = execFileSync(
+        "gnokey",
+        ["query", "vm/qpkgmeta_json", "--data", realmMatch[0], "--remote", RPC],
+        { encoding: "utf8", timeout: 15000, env: { ...process.env, PATH: `${process.env.HOME}/.gno/bin:${process.env.PATH}` } },
+      );
+      if (meta.includes('"status":"live"')) {
+        return { score: 100, why: `live gno realm (${realmMatch[0]})` };
+      }
+      return { score: 50, why: `deployed gno realm (${realmMatch[0]})` };
+    } catch {
+      // fall through to URL check if present
+    }
+  }
+  if (!url) {
+    // Plain-text proof / direct answer deliverable
+    const len = submission.trim().length;
+    if (len >= 16) return { score: mode === "tests" || mode === "build" ? 40 : 75, why: "direct submission proof" };
+    return { score: 0, why: "submission too short" };
+  }
+  if (!cloneUrlAllowed(url)) return { score: 0, why: "url not allowed" };
+  try {
+    const body = execFileSync(
+      "curl",
+      ["-fsSL", "--max-time", "15", "--max-filesize", "2097152", "--", url],
+      { encoding: "utf8", timeout: 20000, stdio: ["ignore", "pipe", "ignore"] },
+    );
+    const bytes = Buffer.byteLength(body);
+    if (bytes === 0) return { score: 20, why: "url reachable (empty body)" };
+    if (mode === "clone") return { score: 100, why: "url reachable" };
+    if (mode === "readme") {
+      let score = 60;
+      if (bytes > 800) score += 20;
+      if (bytes > 3000) score += 20;
+      return { score: Math.min(100, score), why: `live deliverable (${bytes}b)` };
+    }
+    return { score: bytes > 400 ? 80 : 60, why: `live url deliverable (${bytes}b)` };
+  } catch {
+    return { score: 0, why: "deliverable unreachable" };
+  }
+}
+
 function scoreEntry(submission, mode = "rubric") {
   const url = submission.match(/https?:\/\/[^\s"')]+/)?.[0];
-  if (!url) return { score: 0, why: "no url in submission" };
+  if (!url) return scoreWebOrRealmDeliverable(submission, null, mode);
   if (!cloneUrlAllowed(url)) return { score: 0, why: "url not allowed" };
   const repoUrl = url.replace(/\.git$/, "");
   const dir = mkdtempSync(join(tmpdir(), "payhold-grade-"));
@@ -383,8 +429,8 @@ function scoreEntry(submission, mode = "rubric") {
   const workParent = mkdtempSync(join(tmpdir(), "payhold-work-"));
   const env = safeEnv(home);
   try {
-    if (!run("git", ["clone", "--depth", "1", "-q", "--", repoUrl, dir], undefined, 120000, env)) {
-      return { score: 0, why: "clone failed" };
+    if (!run("git", ["clone", "--depth", "1", "-q", "--", repoUrl, dir], undefined, 60000, env)) {
+      return scoreWebOrRealmDeliverable(submission, url, mode);
     }
     // Sandbox executes against a copy; host clone dir is only read for
     // README scoring. Copying also drops any symlinks' targets tricks

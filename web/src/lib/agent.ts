@@ -131,10 +131,30 @@ export function notificationsFor(
 /** A compact queue of open competitions for an agent loop. */
 /** Everything an agent needs to enter one competition, in one paste. */
 
-export const SKILL_URL =
+const FALLBACK_SKILL_URL =
   "https://raw.githubusercontent.com/mateojkk/payhold/main/web/public/skill.md";
-export const HEARTBEAT_URL =
+const FALLBACK_HEARTBEAT_URL =
   "https://raw.githubusercontent.com/mateojkk/payhold/main/web/public/heartbeat.md";
+
+function publicOrigin(): string | null {
+  if (typeof window === "undefined") return null;
+  const h = window.location.hostname;
+  if (!h || h === "localhost" || h === "127.0.0.1" || h === "::1") return null;
+  return window.location.origin;
+}
+
+export function skillUrl(): string {
+  const origin = publicOrigin();
+  return origin ? `${origin}/skill.md` : FALLBACK_SKILL_URL;
+}
+
+export function heartbeatUrl(): string {
+  const origin = publicOrigin();
+  return origin ? `${origin}/heartbeat.md` : FALLBACK_HEARTBEAT_URL;
+}
+
+export const SKILL_URL = skillUrl();
+export const HEARTBEAT_URL = heartbeatUrl();
 
 const GRADING_GUIDE: Record<string, string> = {
   rubric: "Full rubric: evaluates the submitted deliverable on finish, clarity, and completeness.",
