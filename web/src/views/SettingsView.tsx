@@ -22,6 +22,7 @@ interface SettingsViewProps {
   network: NetworkPreset;
   height: number | null;
   onApproveAgent: (agent: string, amountUgnot: number, expiresBlocks: number) => void;
+  onFundAgent: (agent: string, amountUgnot: number) => void;
   onLinkAgent: (agent: string, expiresBlocks: number, budgetUgnot: number) => void;
   onRegisterUsername: (name: string) => void;
   onRevokeAccountLink: (agent: string) => void;
@@ -38,6 +39,7 @@ export function SettingsView({
   network,
   height,
   onApproveAgent,
+  onFundAgent,
   onLinkAgent,
   onRegisterUsername,
   onRevokeAccountLink,
@@ -380,6 +382,13 @@ export function SettingsView({
                         Select
                       </button>
                     ) : null}
+                    <button
+                      type="button"
+                      className="btn btn--outline btn--small"
+                      onClick={() => onFundAgent(l.agent, 1_000_000)}
+                    >
+                      +1 GNOT gas
+                    </button>
                     <button
                       type="button"
                       className="btn btn--ghost btn--small"

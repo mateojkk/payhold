@@ -22,6 +22,9 @@ Payhold separates permanent storage and escrowed GNOT (`payhold/store`) from upg
 | Session-signed seed batch `#16-#20` via Adena MCP | 1,858,772 | `KZcrc//B/Mh/MnhX5i9QMYuVClyPPVo1KDGBbiqkSVQ=` |
 | Deploy `payhold/v21` (paginated entries + anti-rigging + sponsor fallback, GPAS live) | 1,859,543 | `YH63ODp5k/o670OaU27ja7dc9QRz1B2OaD8iEQOSfn8=` |
 | Owner `store.SetLogic(".../payhold/v21")` (live zero-loss upgrade!) | 1,859,565 | `4RAvQszOKxzQF+U6ZKiKDnIx1pYtbeMUXYt/Wr5fPd8=` |
+| Transfer arbiter to dedicated burner `g1pd8ujznswlz4f32wu6s2fhm2svq8sd2959267d` (`AcceptArbiter`) | 1,862,243 | `5wHKB256ldGsgNx4SfW0aJeeMH25kAvEqQSDnhwOCfw=` |
+| Deploy `payhold/v22` (`GasAllowanceUgnot = 400,000 ugnot`, GPAS live) | 1,862,321 | `z7JhY7+p7y8G3idWAAH2GboMboqjYUXvq/1XMUr+a1E=` |
+| Owner `store.SetLogic(".../payhold/v22")` (second live zero-loss upgrade!) | 1,862,345 | `NClzoo1ljLnPy4b8VV1tXrU0G5CsnQ9WuhNKOo0kLtQ=` |
 
 Verify live on-chain state:
 

@@ -515,6 +515,9 @@ function Shell() {
               onApproveAgent={(agent: string, amountUgnot: number, expiresBlocks: number) => {
                 void transact("Top up budget", "ApproveAgent", [agent, String(expiresBlocks)], amountUgnot);
               }}
+              onFundAgent={(agent: string, amountUgnot: number) => {
+                void transact("Top up agent gas", "FundAgent", [agent], amountUgnot);
+              }}
               onRegisterUsername={(name: string) => act("Register username", "RegisterUsername", [name])()}
               onLinkAgent={(agent: string, expiresBlocks: number, budgetUgnot: number) => {
                 const calls: RealmCallMessage[] = [
