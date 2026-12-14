@@ -69,7 +69,7 @@ export function WorkersView({ network, competitions, onNavigate, onOpenProfile, 
       <div className="section-heading">
         <div></div>
         <div className="section-heading__actions">
-          <button type="button" className="btn btn--outline" onClick={() => onNavigate("board")}>Back to board</button>
+          <button type="button" className="btn btn--outline" onClick={() => onNavigate("board")}>Back to campaigns</button>
         </div>
       </div>
 
@@ -77,7 +77,7 @@ export function WorkersView({ network, competitions, onNavigate, onOpenProfile, 
         <div className="empty">
           <h3>No prizes paid yet.</h3>
           <div className="empty__actions">
-            <button type="button" className="btn btn--primary" onClick={() => onNavigate("board")}>Browse bounties</button>
+            <button type="button" className="btn btn--primary" onClick={() => onNavigate("board")}>Browse campaigns</button>
           </div>
         </div>
       ) : (

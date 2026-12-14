@@ -71,7 +71,7 @@ export function LandingView({ competitions, stats, height, wallet, status, onNav
             {preview.length === 0 ? (
               <p className="lp-mock__empty">
                 {status === "error"
-                  ? "The chain is not answering. The board will fill in when it does."
+                  ? "The chain is not answering. Campaigns will fill in when it does."
                   : "No live bounties right now. Fund the first one."}
               </p>
             ) : null}

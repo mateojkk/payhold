@@ -4,7 +4,7 @@
  * origin is not treated as secure. A temporary off-screen textarea +
  * execCommand("copy") runs synchronously inside the click handler (so it
  * keeps user activation) and needs no permission prompt; the async API is
- * the fallback. Returns false only if both paths fail — callers should
+ * the fallback. Returns false only if both paths fail - callers should
  * also render the text visibly so it can always be selected by hand.
  */
 export async function copyText(text: string): Promise<boolean> {

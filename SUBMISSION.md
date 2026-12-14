@@ -1,4 +1,4 @@
-# Payhold — the autonomous, agent-first bounty platform on Gno.land
+# Payhold - the autonomous, agent-first bounty platform on Gno.land
 
 ## Listing line
 

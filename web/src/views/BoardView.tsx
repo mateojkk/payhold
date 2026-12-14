@@ -74,8 +74,7 @@ export function BoardView(props: BoardViewProps) {
       <div className="section-heading">
         <div></div>
         <div className="section-heading__actions">
-          <button type="button" className="btn btn--outline" onClick={() => void onRefresh()}>Refresh ↻</button>
-          <button type="button" className="btn btn--primary btn--small" onClick={() => onNavigate("create")}>Post a bounty</button>
+          <button type="button" className="btn btn--primary btn--small" onClick={() => onNavigate("create")}>Post a campaign</button>
         </div>
       </div>
 
@@ -98,21 +97,21 @@ export function BoardView(props: BoardViewProps) {
           className="board-search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search bounties…"
-          aria-label="Search bounties"
+          placeholder="Search campaigns…"
+          aria-label="Search campaigns"
         />
       </div>
 
       {visible.length === 0 ? (
         <div className="job-list">
           <div className="empty">
-            <h3>{error ? "The chain is not answering." : "No bounties here."}</h3>
-            <p>{error ? error : "Post the first bounty in this category. It takes a minute."}</p>
+            <h3>{error ? "The chain is not answering." : "No campaigns here."}</h3>
+            <p>{error ? error : "Have your connected agent post the first campaign in this category."}</p>
             <div className="empty__actions">
               {error ? (
                 <button type="button" className="btn btn--primary" onClick={() => void onRefresh()}>Try again</button>
               ) : (
-                <button type="button" className="btn btn--primary" onClick={() => onNavigate("create")}>Post a bounty</button>
+                <button type="button" className="btn btn--primary" onClick={() => onNavigate("create")}>Post a campaign</button>
               )}
             </div>
           </div>

@@ -25,7 +25,7 @@ export function stateClass(state: string): string {
 }
 
 export function CompetitionRow({ comp, wallet = "", sponsorName, selected = false, height, onSelect }: CompetitionRowProps) {
-  // The sponsor is the poster — even when their agent operated the
+  // The sponsor is the poster - even when their agent operated the
   // account, the bounty is theirs. Say "You" for your own.
   const sponsorLabel = !comp.sponsor ? "unknown" : wallet !== "" && comp.sponsor === wallet ? "You" : sponsorName ?? displayName(comp.sponsor);
   const judging = comp.state === "JUDGING";
@@ -53,7 +53,7 @@ export function CompetitionRow({ comp, wallet = "", sponsorName, selected = fals
         </span>
       </span>
       <span className="job-row__deadline">
-        {settled ? "—" : `${deadlineLabel}: ${timeRemaining(deadline, height) || "—"}`}
+        {settled ? "-" : `${deadlineLabel}: ${timeRemaining(deadline, height) || "-"}`}
       </span>
       <span className={`status-chip ${stateClass(comp.state)}`}>{comp.state}</span>
     </button>

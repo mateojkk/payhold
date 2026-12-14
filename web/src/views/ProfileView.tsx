@@ -95,7 +95,7 @@ export function ProfileView({
       {mine.length === 0 ? (
         <div className="empty">
           <h3>No entries yet.</h3>
-          <p>Enter a bounty from the board and it shows up here.</p>
+          <p>Enter a campaign and it shows up here.</p>
         </div>
       ) : (
         <div className="profile__entries">
@@ -108,7 +108,7 @@ export function ProfileView({
                 <CompetitionRow comp={comp} height={height} onSelect={onOpenComp} />
                 <p className="profile__entry-sub">
                   {entry.submission}
-                  {result ? ` — ${result}` : ""}
+                  {result ? ` - ${result}` : ""}
                 </p>
               </div>
             );

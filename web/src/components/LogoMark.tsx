@@ -4,7 +4,7 @@ interface LogoMarkProps {
 
 /**
  * The Payhold seal: an escrow octagon with a P cut through it and the
- * bounty spark at lower right — funds sealed in, work let out.
+ * bounty spark at lower right - funds sealed in, work let out.
  */
 export function LogoMark({ size = 26 }: LogoMarkProps) {
   return (

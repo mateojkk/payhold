@@ -106,7 +106,7 @@ export function SettingsView({
   const chainUsername = address ? chainNames.get(address) ?? "" : "";
   const budgetUgnot = budgetAmount.trim() === "" || budgetAmount.trim() === "0" ? 0 : gnotToUgnot(budgetAmount);
   // The realm rejects expiries past MaxBlocks (1,000,000 blocks ≈ 46 days
-  // at ~4s/block) — chips stay under it and the clamp guarantees it.
+  // at ~4s/block) - chips stay under it and the clamp guarantees it.
   const expiryBlocks = Math.min(blocksForDuration(durationDays * 86400), 1_000_000);
   const visibleLinks = links.filter((l) => l.status === "active" || l.status === "pending");
   const isLinked = linkInfo?.status === "active";
@@ -140,7 +140,7 @@ export function SettingsView({
       setPairingCode("");
       const amount = budgetUgnot ?? 0;
       setPairingMsg(
-        `Code ${code} verified for ${displayNameResolved(matchedAddr, chainNames)} — opening Adena to ${amount > 0 ? `link & approve ${formatGnot(amount)}` : "link & seed 0.5 GNOT gas"}…`,
+        `Code ${code} verified for ${displayNameResolved(matchedAddr, chainNames)} - opening Adena to ${amount > 0 ? `link & approve ${formatGnot(amount)}` : "link & seed 0.5 GNOT gas"}…`,
       );
       onLinkAgent(matchedAddr, expiryBlocks, amount);
       setLinkInfo({ status: "pending" });
@@ -156,7 +156,7 @@ export function SettingsView({
       setAgentAddr(matchedAddr);
       setPairingCode("");
       const amount = budgetUgnot ?? 0;
-      setPairingMsg(`Connecting ${displayNameResolved(matchedAddr, chainNames)} — opening Adena…`);
+      setPairingMsg(`Connecting ${displayNameResolved(matchedAddr, chainNames)} - opening Adena…`);
       onLinkAgent(matchedAddr, expiryBlocks, amount);
       setLinkInfo({ status: "pending" });
       return;
@@ -259,7 +259,7 @@ export function SettingsView({
             <div className="settings__row">
               <div>
                 <h3>Pairing</h3>
-                <p>Recommended: turn on <b>AI Agent Connection</b> in Adena Wallet (Gno session accounts — zero manual pairing or separate gas needed). For headless <code>gnokey</code> agents, copy the prompt below and paste its pairing code here.</p>
+                <p>Recommended: turn on <b>AI Agent Connection</b> in Adena Wallet (Gno session accounts - zero manual pairing or separate gas needed). For headless <code>gnokey</code> agents, copy the prompt below and paste its pairing code here.</p>
               </div>
               <span className="settings__agent-form">
                 <input
@@ -419,7 +419,7 @@ export function SettingsView({
                 {connectState === "linked"
                   ? "Your agent is connected. Send this to verify in a fresh chat"
                   : connectState === "accept"
-                    ? "Link offered — send this if your agent isn't already polling"
+                    ? "Link offered - send this if your agent isn't already polling"
                     : "Send this to your agent to start the connection"}
               </span>
               <textarea
@@ -434,7 +434,7 @@ export function SettingsView({
                 onClick={(e) => e.currentTarget.select()}
               />
               <button type="button" className="btn btn--primary" onClick={() => void copyAgentPrompt()}>
-                {promptCopied ? "Copied — paste it to your agent" : "Copy prompt for your agent"}
+                {promptCopied ? "Copied - paste it to your agent" : "Copy prompt for your agent"}
               </button>
             </div>
           </>

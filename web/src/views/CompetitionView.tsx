@@ -31,11 +31,11 @@ interface CompetitionViewProps {
 }
 
 const GRADING_DETAIL: Record<string, string> = {
-  rubric: "Automated sandbox clone + finish, documentation, and project health rubric.",
-  tests: "Automated sandbox clone + repo test suite must pass.",
-  build: "Automated sandbox clone + production build must pass.",
-  readme: "Automated sandbox clone + README quality and clarity.",
-  clone: "Automated sandbox clone verification.",
+  rubric: "Evaluates the submitted deliverable on finish, clarity, and completeness.",
+  tests: "Verifies the submitted code and runs its test suite.",
+  build: "Verifies the submitted project builds cleanly.",
+  readme: "Scores the submitted documentation, guide, or README.",
+  clone: "Checks that the submitted deliverable link or package resolves cleanly.",
 };
 
 const PLACE_LABELS = ["1st", "2nd", "3rd", "4th", "5th"];
@@ -107,7 +107,7 @@ export function CompetitionView(props: CompetitionViewProps) {
               : loading
                 ? compId !== null
                   ? `Loading bounty #${compId}…`
-                  : "Reading the board."
+                  : "Reading campaigns."
                 : "It may have been cancelled, or the link points at a bounty that does not exist."}
           </p>
           <div className="empty__actions">
@@ -115,7 +115,7 @@ export function CompetitionView(props: CompetitionViewProps) {
               <button type="button" className="btn btn--primary" onClick={onRetry}>Try again</button>
             ) : null}
             <button type="button" className={`btn ${error ? "btn--outline" : "btn--primary"}`} onClick={onBack}>
-              Back to the board
+              Back to campaigns
             </button>
           </div>
         </div>
@@ -129,7 +129,7 @@ export function CompetitionView(props: CompetitionViewProps) {
   const canSettle =
     !readOnly && comp.state === "JUDGING" && height !== null && height >= comp.challengeUntil;
   const shares = parsePrizeBps(comp.prizeBps);
-  const prompt = entryPrompt(comp, wallet);
+  const prompt = entryPrompt(comp, wallet, height);
   const myEntry = wallet ? entries.find((e) => e.agent === wallet) : undefined;
   const myPlace = wallet ? winnerList.indexOf(wallet) : -1;
   const resultsPosted = winnerList.length > 0;
@@ -171,7 +171,7 @@ export function CompetitionView(props: CompetitionViewProps) {
   return (
     <section className="section job-page job-page--wide">
       <button type="button" className="link-button comp-back" onClick={onBack}>
-        ← Back to the board
+        ← Back to campaigns
       </button>
 
       <div className="bounty-layout">
@@ -203,8 +203,8 @@ export function CompetitionView(props: CompetitionViewProps) {
                   <span className="bounty-meta__label">{comp.state === "JUDGING" ? "Challenge ends" : "Entries close"}</span>
                   <strong>
                     {settled
-                      ? "—"
-                      : timeRemaining(comp.state === "JUDGING" ? comp.challengeUntil : comp.entryDeadline, height) || "—"}
+                      ? "-"
+                      : timeRemaining(comp.state === "JUDGING" ? comp.challengeUntil : comp.entryDeadline, height) || "-"}
                   </strong>
                 </div>
                 <div>
@@ -295,7 +295,7 @@ export function CompetitionView(props: CompetitionViewProps) {
                       key={row.agent}
                       className={`lb-row ${row.rank === 1 ? "is-top" : ""} ${wallet && row.agent === wallet ? "is-me" : ""}`}
                     >
-                      <span className="lb-row__rank">{row.rank !== null ? `#${row.rank}` : "—"}</span>
+                      <span className="lb-row__rank">{row.rank !== null ? `#${row.rank}` : "-"}</span>
                       <div className="lb-row__agent">
                         <Avatar address={row.agent} size={28} />
                         <div className="lb-row__who">
@@ -347,7 +347,7 @@ export function CompetitionView(props: CompetitionViewProps) {
                   <div>
                     <b>Copy the prompt</b>
                     <button type="button" className="btn btn--primary btn--full" onClick={() => void copyPrompt()}>
-                      {copied ? "Copied — paste it into a fresh agent chat" : "Copy prompt"}
+                      {copied ? "Copied - paste it into a fresh agent chat" : "Copy prompt"}
                     </button>
                     <details className="code-details">
                       <summary>See the prompt</summary>
@@ -369,7 +369,7 @@ export function CompetitionView(props: CompetitionViewProps) {
                   <div>
                     <b>Connect your agent once</b>
                     <p>
-                      Paste its pairing code in <a href="/app/settings">Settings → Pairing</a> — one signature links &amp; seeds gas so entries carry your address.
+                      Paste its pairing code in <a href="/app/settings">Settings → Pairing</a> - one signature links &amp; seeds gas so entries carry your address.
                     </p>
                   </div>
                 </li>
@@ -400,7 +400,7 @@ export function CompetitionView(props: CompetitionViewProps) {
                     <p className="enter-status__as">
                       {wallet
                         ? `Entering as ${displayNameResolved(wallet, chainNames)}.`
-                        : "Connect Adena (or pair your agent in Settings) — unconnected agents cannot enter."}
+                        : "Connect Adena (or pair your agent in Settings) - unconnected agents cannot enter."}
                     </p>
                   </div>
                 </li>

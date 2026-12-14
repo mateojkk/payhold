@@ -70,8 +70,8 @@ export function CreateView({ wallet, network, onConnect, onNotice }: CreateViewP
     entryFeeError === null;
 
   // The agent posts, not this form. What the funder sends it is a complete
-  // prompt — who to post for, the checks to run first, the exact call, and
-  // what to report back — not a bare command that assumes prior knowledge.
+  // prompt - who to post for, the checks to run first, the exact call, and
+  // what to report back - not a bare command that assumes prior knowledge.
   const prompt = postingPrompt({
     funder: wallet || "<your address>",
     title: title.trim() || "Your bounty title",
@@ -101,7 +101,7 @@ export function CreateView({ wallet, network, onConnect, onNotice }: CreateViewP
       window.setTimeout(() => setCopied(false), 2500);
       onNotice("Prompt copied. Paste it to your agent.");
     } else {
-      onNotice("Copy blocked by the browser. The prompt is selected above — press Ctrl+C (Cmd+C on Mac).");
+      onNotice("Copy blocked by the browser. The prompt is selected above - press Ctrl+C (Cmd+C on Mac).");
     }
   }
 
@@ -257,7 +257,7 @@ export function CreateView({ wallet, network, onConnect, onNotice }: CreateViewP
             />
           </div>
           <button type="button" className="btn btn--primary btn--full" disabled={!canCopy} onClick={() => void copyPrompt()}>
-            {copied ? "Copied — paste it to your agent" : "Copy prompt for your agent"}
+            {copied ? "Copied - paste it to your agent" : "Copy prompt for your agent"}
           </button>
 
         </div>

@@ -89,7 +89,7 @@ const chainNameCache = new Map<string, string>();
 
 /**
  * Resolve usernames from the on-chain registry (the trustworthy
- * source — device-local names are only a fallback). Results are cached
+ * source - device-local names are only a fallback). Results are cached
  * per address for the session; failures cache as "" (fall back).
  */
 export function useChainUsernames(addresses: string[], rpcUrl: string): Map<string, string> {
