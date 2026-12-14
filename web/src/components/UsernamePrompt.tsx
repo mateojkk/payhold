@@ -4,12 +4,13 @@ import { setUsername, validateUsername } from "../lib/identity";
 interface UsernamePromptProps {
   address: string;
   initial?: string;
+  unfunded?: boolean;
   onSaved: (name: string) => void;
   onRegister?: (name: string) => void;
   onSkip?: () => void;
 }
 
-export function UsernamePrompt({ address, initial = "", onSaved, onRegister, onSkip }: UsernamePromptProps) {
+export function UsernamePrompt({ address, initial = "", unfunded = false, onSaved, onRegister, onSkip }: UsernamePromptProps) {
   const [name, setName] = useState(initial);
   const [error, setError] = useState<string | null>(null);
 
@@ -22,7 +23,9 @@ export function UsernamePrompt({ address, initial = "", onSaved, onRegister, onS
     }
     setUsername(address, clean);
     onSaved(clean);
-    onRegister?.(clean);
+    if (!unfunded) {
+      onRegister?.(clean);
+    }
   }
 
   return (
@@ -43,14 +46,26 @@ export function UsernamePrompt({ address, initial = "", onSaved, onRegister, onS
         aria-label="Choose a username"
         autoComplete="off"
         spellCheck={false}
+        autoFocus
       />
-      <button type="submit" className="btn btn--primary btn--small">
-        Save
-      </button>
-      {onSkip ? (
-        <button type="button" className="btn btn--ghost btn--small" onClick={onSkip}>
-          Skip
+      <div className="username-prompt__actions">
+        <button type="submit" className="btn btn--primary btn--small">
+          {unfunded ? "Save locally" : "Save"}
         </button>
+        {onSkip ? (
+          <button type="button" className="btn btn--ghost btn--small" onClick={onSkip}>
+            Skip
+          </button>
+        ) : null}
+      </div>
+      {unfunded ? (
+        <p className="username-prompt__hint">
+          This wallet has 0 GNOT on Onyx, so on-chain registration isn&apos;t available yet.{" "}
+          <a href="https://faucet.gno.land" target="_blank" rel="noreferrer">
+            Get testnet GNOT from the faucet
+          </a>{" "}
+          to register on-chain, or save locally for now.
+        </p>
       ) : null}
       {error ? <span className="field__error">{error}</span> : null}
     </form>

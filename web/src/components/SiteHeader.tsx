@@ -35,14 +35,15 @@ export function SiteHeader({ signedIn, onOpenApp, onSignIn, onAnchor }: SiteHead
 
 
         <div className="header-actions">
-          {signedIn ? null : (
-            <button type="button" className="link-button" onClick={onSignIn}>
+          {signedIn ? (
+            <button type="button" className="wallet" onClick={onOpenApp}>
+              Open app
+            </button>
+          ) : (
+            <button type="button" className="wallet" onClick={onSignIn}>
               Sign in
             </button>
           )}
-          <button type="button" className="wallet" onClick={onOpenApp}>
-            Open app
-          </button>
         </div>
       </div>
     </header>

@@ -9,6 +9,7 @@ import {
   DEFAULT_REALM_PATH,
   callRealmBatchTx,
   callRealmTx,
+  fetchBalanceUgnot,
   getNetwork,
   gnowebRealmUrl,
   gnowebWorkersUrl,
@@ -73,9 +74,27 @@ function Shell() {
   const wallet = auth.address;
   const [usernameTick, setUsernameTick] = useState(0);
   const [dismissedUsernames, setDismissedUsernames] = useState<string[]>([]);
+  const [walletBalanceUgnot, setWalletBalanceUgnot] = useState<number | null>(null);
   const currentUsername = useMemo(() => getUsername(wallet), [wallet, usernameTick]);
   const showOnboarding =
     auth.role === "member" && wallet !== "" && currentUsername === "" && !dismissedUsernames.includes(wallet);
+
+  useEffect(() => {
+    setWalletBalanceUgnot(null);
+    if (!wallet) return;
+    let live = true;
+    const chain = chainNetwork(network);
+    fetchBalanceUgnot(chain.rpcUrl, wallet)
+      .then((bal) => {
+        if (live) setWalletBalanceUgnot(bal);
+      })
+      .catch(() => {
+        if (live) setWalletBalanceUgnot(null);
+      });
+    return () => {
+      live = false;
+    };
+  }, [wallet, network]);
 
   const [activeLinks, setActiveLinks] = useState<Array<{ agent: string; expiresAt: number; status: string }>>([]);
   const seenActiveAgentsRef = useRef<Set<string> | null>(null);
@@ -227,7 +246,11 @@ function Shell() {
         setNotice(`${label} confirmed.`);
         return records;
       } catch (cause) {
-        setNotice(`${label} failed · ${errorMessage(cause)}`);
+        const msg = errorMessage(cause);
+        const friendly = /InvalidPubKeyError/i.test(msg)
+          ? "Wallet has 0 GNOT on Onyx (uninitialized account). Fund it at faucet.gno.land first."
+          : msg;
+        setNotice(`${label} failed · ${friendly}`);
         return null;
       } finally {
         setBusy(false);
@@ -263,7 +286,11 @@ function Shell() {
         setNotice(`${label} confirmed.`);
         return records;
       } catch (cause) {
-        setNotice(`${label} failed: ${errorMessage(cause)}`);
+        const msg = errorMessage(cause);
+        const friendly = /InvalidPubKeyError/i.test(msg)
+          ? "Wallet has 0 GNOT on Onyx (uninitialized account). Fund it at faucet.gno.land first."
+          : msg;
+        setNotice(`${label} failed: ${friendly}`);
         return null;
       } finally {
         setBusy(false);
@@ -375,18 +402,6 @@ function Shell() {
       ) : null}
 
       <main className={isSite ? "site-main" : "console-main"}>
-          {!isSite && showOnboarding ? (
-            <div className="panel username-banner">
-              <span>Pick a username for this wallet.</span>
-              <UsernamePrompt
-                address={wallet}
-                onSaved={() => setUsernameTick((t) => t + 1)}
-                onRegister={(name) => act("Register username", "RegisterUsername", [name])()}
-                onSkip={() => setDismissedUsernames((cur) => [...cur, wallet])}
-              />
-            </div>
-          ) : null}
-
           {isSite || auth.role === "member" ? null : (
             <div className="guest-banner">
               <span>
@@ -573,6 +588,33 @@ function Shell() {
           </nav>
           <span className="site-footer__meta">Escrow · Deadlines · Disputes · Gno.land</span>
         </footer>
+      ) : null}
+      {!isSite && showOnboarding ? (
+        <div
+          className="modal-backdrop"
+          role="presentation"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setDismissedUsernames((cur) => [...cur, wallet]);
+            }
+          }}
+        >
+          <div className="modal-card" role="dialog" aria-modal="true" aria-labelledby="username-modal-title">
+            <div className="modal-card__head">
+              <h2 className="modal-card__title" id="username-modal-title">Pick a username</h2>
+            </div>
+            <p className="modal-card__sub">
+              Claim a handle for your connected wallet on Payhold.
+            </p>
+            <UsernamePrompt
+              address={wallet}
+              unfunded={walletBalanceUgnot === 0}
+              onSaved={() => setUsernameTick((t) => t + 1)}
+              onRegister={(name) => act("Register username", "RegisterUsername", [name])()}
+              onSkip={() => setDismissedUsernames((cur) => [...cur, wallet])}
+            />
+          </div>
+        </div>
       ) : null}
     </div>
   );
