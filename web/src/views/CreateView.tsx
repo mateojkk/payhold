@@ -13,6 +13,7 @@ interface CreateViewProps {
 
 // People pick durations; the realm stores block heights (~4s/block on Onyx).
 const ENTRY_PRESETS = [
+  { label: "~30 min", value: blocksForDuration(1800) },
   { label: "~1 hour", value: blocksForDuration(3600) },
   { label: "~11 hours", value: blocksForDuration(11 * 3600) },
   { label: "~2 days", value: blocksForDuration(2 * 86400) },
@@ -20,6 +21,7 @@ const ENTRY_PRESETS = [
 ] as const;
 
 const CHALLENGE_PRESETS = [
+  { label: "5 min", value: blocksForDuration(300) },
   { label: "2 hours", value: blocksForDuration(2 * 3600) },
   { label: "6 hours", value: blocksForDuration(6 * 3600) },
   { label: "1 day", value: blocksForDuration(86400) },
