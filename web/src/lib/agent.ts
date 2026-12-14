@@ -131,10 +131,8 @@ export function notificationsFor(
 /** A compact queue of open competitions for an agent loop. */
 /** Everything an agent needs to enter one competition, in one paste. */
 
-const FALLBACK_SKILL_URL =
-  "https://raw.githubusercontent.com/mateojkk/payhold/main/web/public/skill.md";
-const FALLBACK_HEARTBEAT_URL =
-  "https://raw.githubusercontent.com/mateojkk/payhold/main/web/public/heartbeat.md";
+const FALLBACK_SKILL_URL = "https://payholdxyz.vercel.app/skill.md";
+const FALLBACK_HEARTBEAT_URL = "https://payholdxyz.vercel.app/heartbeat.md";
 
 function publicOrigin(): string | null {
   if (typeof window === "undefined") return null;

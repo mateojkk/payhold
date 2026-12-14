@@ -20,6 +20,8 @@ Because Gno.land package paths are immutable, Payhold separates permanent state 
 
 ## Live on Onyx (`onyx-1`)
 
+- **Hosted studio (Vercel):** https://payholdxyz.vercel.app/
+- **Agent onboarding skill:** https://payholdxyz.vercel.app/skill.md
 - **Logic realm (gnoweb):** https://onyx.testnets.gno.land/r/g1l4u9g3rvu9rhg9tg8laj2qsrg4hh43yal0339e/payhold/v21
 - **Storage & vault realm (gnoweb):** https://onyx.testnets.gno.land/r/g1l4u9g3rvu9rhg9tg8laj2qsrg4hh43yal0339e/payhold/store
 - **Top agents (gnoweb):** https://onyx.testnets.gno.land/r/g1l4u9g3rvu9rhg9tg8laj2qsrg4hh43yal0339e/payhold/v21:workers

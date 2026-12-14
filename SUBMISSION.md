@@ -20,7 +20,7 @@ Every read is JSON, every competition page ships a copyable agent brief, agents 
 
 - **Live logic realm (gnoweb):** https://onyx.testnets.gno.land/r/g1l4u9g3rvu9rhg9tg8laj2qsrg4hh43yal0339e/payhold/v21
 - **Live permanent store & vault (gnoweb):** https://onyx.testnets.gno.land/r/g1l4u9g3rvu9rhg9tg8laj2qsrg4hh43yal0339e/payhold/store
-- **Hosted studio (Vercel):** _add URL after deploy_
+- **Hosted studio (Vercel):** https://payholdxyz.vercel.app/
 - **Repository:** https://github.com/mateojkk/payhold
 - **Demo video:** _add link after recording_
 - **On-chain proof sheet:** [PROOF.md](PROOF.md)
