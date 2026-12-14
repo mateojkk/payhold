@@ -12,25 +12,45 @@ concurrency:
 jobs:
   grade:
     runs-on: ubuntu-latest
-    if: ${{ secrets.GRADER_MNEMONIC != '' }}
     steps:
+      - name: Check grader secret
+        id: check
+        env:
+          GRADER_MNEMONIC: ${{ secrets.GRADER_MNEMONIC }}
+        run: |
+          if [ -n "$GRADER_MNEMONIC" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "GRADER_MNEMONIC secret not set yet; skipping grader tick."
+          fi
+
       - name: Checkout repository
+        if: steps.check.outputs.configured == 'true'
         uses: actions/checkout@v4
 
       - name: Setup Node.js
+        if: steps.check.outputs.configured == 'true'
         uses: actions/setup-node@v4
         with:
           node-version: "22"
 
+      - name: Setup Go
+        if: steps.check.outputs.configured == 'true'
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+
       - name: Cache gnokey binary
         id: cache-gnokey
+        if: steps.check.outputs.configured == 'true'
         uses: actions/cache@v4
         with:
           path: ~/.gno/bin
           key: gnokey-v1.8.1-${{ runner.os }}
 
       - name: Install gnokey (Gno v1.8.1)
-        if: steps.cache-gnokey.outputs.cache-hit != 'true'
+        if: steps.check.outputs.configured == 'true' && steps.cache-gnokey.outputs.cache-hit != 'true'
         run: |
           mkdir -p "$HOME/.gno/bin"
           git clone --depth 1 --branch v1.8.1 https://github.com/gnolang/gno.git /tmp/gno
@@ -39,20 +59,23 @@ jobs:
           rm -rf /tmp/gno
 
       - name: Import grader key
+        if: steps.check.outputs.configured == 'true'
         env:
           GRADER_MNEMONIC: ${{ secrets.GRADER_MNEMONIC }}
           GRADER_KEY_PASSWORD: ${{ secrets.GRADER_KEY_PASSWORD }}
         run: |
+          PASS="${GRADER_KEY_PASSWORD:-$(openssl rand -hex 16)}"
           mkdir -p "$HOME/.config/gno"
-          printf '%s\n' "$GRADER_KEY_PASSWORD" > "$HOME/.config/gno/grader.pass"
+          printf '%s\n' "$PASS" > "$HOME/.config/gno/grader.pass"
           chmod 600 "$HOME/.config/gno/grader.pass"
           {
-            printf '%s\n' "$GRADER_KEY_PASSWORD"
-            printf '%s\n' "$GRADER_KEY_PASSWORD"
+            printf '%s\n' "$PASS"
+            printf '%s\n' "$PASS"
             printf '%s\n' "$GRADER_MNEMONIC"
           } | "$HOME/.gno/bin/gnokey" add grader --recover -insecure-password-stdin >/dev/null
 
       - name: Run 2-stage grader tick
+        if: steps.check.outputs.configured == 'true'
         env:
           PATH: /home/runner/.gno/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
           PAYHOLD_GRADER_KEY: grader
