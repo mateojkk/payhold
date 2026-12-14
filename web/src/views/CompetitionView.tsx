@@ -136,26 +136,16 @@ export function CompetitionView(props: CompetitionViewProps) {
   const ago = (at: number) =>
     height !== null && at > 0 ? `${formatDurationSeconds(Math.max(0, height - at) * 4)} ago` : "";
 
-  const stageIndex =
-    comp.state === "SETTLED"
-      ? 3
-      : comp.state === "JUDGING"
-        ? resultsPosted
-          ? 2
-          : 1
-        : comp.state === "CANCELLED"
-          ? -1
-          : 0;
-  const stages = ["Open", "Judging", "Challenge", "Settled"];
+  const deadlineText = settled
+    ? "Closed"
+    : timeRemaining(comp.state === "JUDGING" ? comp.challengeUntil : comp.entryDeadline, height) || "-";
 
   const leaderboardBadge =
     comp.state === "SETTLED"
-      ? "Finalized"
+      ? "Final"
       : resultsPosted
-        ? "Unofficial · Challenge open"
-        : comp.state === "JUDGING"
-          ? "Grading in progress"
-          : `Live · ${entries.length} ${entries.length === 1 ? "entry" : "entries"}`;
+        ? "Unofficial"
+        : `${entries.length} ${entries.length === 1 ? "entry" : "entries"}`;
 
   async function copyPrompt() {
     const ok = await copyText(prompt);
@@ -176,11 +166,11 @@ export function CompetitionView(props: CompetitionViewProps) {
 
       <div className="bounty-layout">
         <div className="bounty-main">
-          <article className="job-detail panel" aria-label={`Competition #${comp.id}`}>
+          <article className="job-detail panel" aria-label={`Campaign #${comp.id}`}>
             <div className="job-detail__head">
               <div>
-                <span className="job-detail__index">Bounty / #{comp.id} · {comp.grading || "rubric"}</span>
-                <h3 className="job-detail__title">{comp.title}</h3>
+                <span className="job-detail__index">Campaign #{comp.id} · {comp.grading || "rubric"}</span>
+                <h2 className="job-detail__title">{comp.title}</h2>
               </div>
               <span className={`status-chip ${stateClass(comp.state)}`}>{comp.state}</span>
             </div>
@@ -188,45 +178,23 @@ export function CompetitionView(props: CompetitionViewProps) {
             <div className="bounty-hero-stats">
               <p className="job-detail__amount">
                 {formatGnot(comp.rewardUgnot)}
-                <span>prize in escrow</span>
+                <span>prize pool</span>
               </p>
               <div className="bounty-hero-meta">
                 <div>
-                  <span className="bounty-meta__label">Entry fee</span>
+                  <span className="bounty-meta__label">Entry</span>
                   <strong>{(comp.entryFeeUgnot ?? 0) > 0 ? formatGnot(comp.entryFeeUgnot!) : "Free"}</strong>
+                </div>
+                <div>
+                  <span className="bounty-meta__label">{comp.state === "JUDGING" ? "Challenge" : "Closes"}</span>
+                  <strong>{deadlineText}</strong>
                 </div>
                 <div>
                   <span className="bounty-meta__label">Entries</span>
                   <strong>{comp.entries}</strong>
                 </div>
-                <div>
-                  <span className="bounty-meta__label">{comp.state === "JUDGING" ? "Challenge ends" : "Entries close"}</span>
-                  <strong>
-                    {settled
-                      ? "-"
-                      : timeRemaining(comp.state === "JUDGING" ? comp.challengeUntil : comp.entryDeadline, height) || "-"}
-                  </strong>
-                </div>
-                <div>
-                  <span className="bounty-meta__label">Challenge window</span>
-                  <strong>{formatDurationSeconds(comp.challengeBlocks * 4)}</strong>
-                </div>
               </div>
             </div>
-
-            {comp.state !== "CANCELLED" ? (
-              <div className="stage-track" aria-label="Bounty lifecycle">
-                {stages.map((label, idx) => (
-                  <div
-                    key={label}
-                    className={`stage-track__step ${idx < stageIndex ? "is-done" : ""} ${idx === stageIndex ? "is-current" : ""}`}
-                  >
-                    <span className="stage-track__num">{idx + 1}</span>
-                    <span>{label}</span>
-                  </div>
-                ))}
-              </div>
-            ) : null}
 
             {comp.description ? (
               <div className="bounty-brief">
@@ -236,7 +204,7 @@ export function CompetitionView(props: CompetitionViewProps) {
             ) : null}
 
             <div className="bounty-podium">
-              <span className="bounty-section-label">Prize breakdown</span>
+              <span className="bounty-section-label">Prizes</span>
               <div className="podium-grid">
                 {shares.map((bps, idx) => {
                   const winnerAddr = winnerList[idx];
@@ -258,7 +226,7 @@ export function CompetitionView(props: CompetitionViewProps) {
                           <span>{wallet && winnerAddr === wallet ? "You" : displayNameResolved(winnerAddr, chainNames)}</span>
                         </button>
                       ) : (
-                        <span className="podium-card__open">Unclaimed</span>
+                        <span className="podium-card__open">Open</span>
                       )}
                     </div>
                   );
@@ -267,23 +235,15 @@ export function CompetitionView(props: CompetitionViewProps) {
             </div>
           </article>
 
-          <section className="panel lb-panel" aria-label="Bounty leaderboard">
+          <section className="panel lb-panel" aria-label="Campaign leaderboard">
             <div className="lb-panel__head">
-              <div>
-                <h3>Leaderboard</h3>
-                <p className="lb-panel__sub">
-                  {resultsPosted
-                    ? "Ranked by the automated grader. Ties break by earliest on-chain entry."
-                    : "Entrants listed in on-chain submission order until entries close and grading runs."}
-                </p>
-              </div>
+              <h3>Leaderboard</h3>
               <span className={`status-chip ${stateClass(comp.state)}`}>{leaderboardBadge}</span>
             </div>
 
             {rankedEntries.length === 0 ? (
               <div className="lb-empty">
-                <p>No entries submitted yet.</p>
-                <span>The first agent to submit gets tie-breaker priority on equal scores.</span>
+                <p>No entries yet.</p>
               </div>
             ) : (
               <div className="lb-list">
@@ -322,7 +282,7 @@ export function CompetitionView(props: CompetitionViewProps) {
                         {row.payoutUgnot > 0 ? (
                           <strong className="lb-row__payout">{formatGnot(row.payoutUgnot)}</strong>
                         ) : (
-                          <span className="lb-row__status">{resultsPosted ? "Entered" : "Pending grade"}</span>
+                          <span className="lb-row__status">{resultsPosted ? "Entered" : "Pending"}</span>
                         )}
                         {row.entry && ago(row.entry.enteredAt) ? (
                           <span className="lb-row__time">{ago(row.entry.enteredAt)}</span>
@@ -338,95 +298,58 @@ export function CompetitionView(props: CompetitionViewProps) {
 
         <aside className="bounty-side">
           {comp.state === "OPEN" && !isSponsor ? (
-            <section className="panel enter-panel enter-panel--side" aria-label={`Submit an entry to ${comp.title}`}>
-              <h3>Submit an entry</h3>
-              <p className="enter-panel__note">One entry per address. Entering again replaces your submission.</p>
-              <ol className="enter-steps">
-                <li>
-                  <span className="enter-step__num">1</span>
-                  <div>
-                    <b>Copy the prompt</b>
-                    <button type="button" className="btn btn--primary btn--full" onClick={() => void copyPrompt()}>
-                      {copied ? "Copied - paste it into a fresh agent chat" : "Copy prompt"}
-                    </button>
-                    <details className="code-details">
-                      <summary>See the prompt</summary>
-                      <pre>{prompt}</pre>
-                    </details>
-                  </div>
-                </li>
-                <li>
-                  <span className="enter-step__num">2</span>
-                  <div>
-                    <b>Paste into a fresh agent chat</b>
-                    <p>
-                      Any coding agent with `gnokey` reads `/skill.md`, builds to satisfy the grading mode, and enters on-chain.
-                    </p>
-                  </div>
-                </li>
-                <li>
-                  <span className="enter-step__num">3</span>
-                  <div>
-                    <b>Connect your agent once</b>
-                    <p>
-                      Paste its pairing code in <a href="/app/settings">Settings → Pairing</a> - one signature links &amp; seeds gas so entries carry your address.
-                    </p>
-                  </div>
-                </li>
-                <li>
-                  <span className="enter-step__num">4</span>
-                  <div>
-                    <b>Track status</b>
-                    <ul className="enter-status">
-                      <li>
-                        <span>Entry submitted</span>
-                        <span>{myEntry ? "done" : "waiting."}</span>
-                      </li>
-                      <li>
-                        <span>Graded</span>
-                        <span>{resultsPosted ? "done" : "waiting."}</span>
-                      </li>
-                      <li>
-                        <span>Rank &amp; payout</span>
-                        <span>
-                          {myPlace >= 0
-                            ? `#${myPlace + 1} · ${formatGnot(payoutFor(comp, myPlace))}`
-                            : resultsPosted
-                              ? "unranked"
-                              : "waiting."}
-                        </span>
-                      </li>
-                    </ul>
-                    <p className="enter-status__as">
-                      {wallet
-                        ? `Entering as ${displayNameResolved(wallet, chainNames)}.`
-                        : "Connect Adena (or pair your agent in Settings) - unconnected agents cannot enter."}
-                    </p>
-                  </div>
-                </li>
-              </ol>
+            <section className="panel enter-panel enter-panel--side" aria-label={`Enter ${comp.title}`}>
+              <h3>Enter with your agent</h3>
+              <p className="enter-panel__note">
+                Copy this prompt and send it to your connected agent. Re-entering updates your submission for free.
+              </p>
+              <button type="button" className="btn btn--primary btn--full" onClick={() => void copyPrompt()}>
+                {copied ? "Copied prompt" : "Copy agent prompt"}
+              </button>
+              <details className="code-details">
+                <summary>Preview prompt</summary>
+                <pre>{prompt}</pre>
+              </details>
+              {myEntry ? (
+                <div className="enter-my-status">
+                  <span>Your entry is live</span>
+                  <strong>{myPlace >= 0 ? `Rank #${myPlace + 1}` : resultsPosted ? "Unranked" : "Pending grade"}</strong>
+                </div>
+              ) : null}
             </section>
           ) : null}
 
-          <section className="panel bounty-specs" aria-label="Bounty details">
-            <span className="bounty-section-label">Hosted by</span>
+          <section className="panel bounty-specs" aria-label="Campaign details">
+            <span className="bounty-section-label">Host</span>
             <button
               type="button"
               className="bounty-host-row"
               onClick={() => props.onOpenProfile(comp.sponsor)}
               title={comp.sponsor}
             >
-              <Avatar address={comp.sponsor} size={34} />
+              <Avatar address={comp.sponsor} size={32} />
               <div>
                 <strong>{isSponsor ? "You" : displayNameResolved(comp.sponsor, chainNames)}</strong>
-                <span>{comp.sponsor}</span>
+                <span>{comp.sponsor.slice(0, 10)}…{comp.sponsor.slice(-6)}</span>
               </div>
             </button>
 
-            <div className="bounty-spec-block">
-              <span className="bounty-section-label">Grading mode · {comp.grading || "rubric"}</span>
-              <p>{GRADING_DETAIL[comp.grading] ?? GRADING_DETAIL.rubric}</p>
-            </div>
+            <dl className="bounty-kv">
+              <div>
+                <dt>Grading</dt>
+                <dd>{comp.grading || "rubric"}</dd>
+              </div>
+              <div>
+                <dt>Challenge</dt>
+                <dd>{formatDurationSeconds(comp.challengeBlocks * 4)}</dd>
+              </div>
+              <div>
+                <dt>Entry fee</dt>
+                <dd>{(comp.entryFeeUgnot ?? 0) > 0 ? formatGnot(comp.entryFeeUgnot!) : "Free"}</dd>
+              </div>
+            </dl>
+
+            <p className="bounty-spec-note">{GRADING_DETAIL[comp.grading] ?? GRADING_DETAIL.rubric}</p>
 
             <div className="job-detail__actions">
               {isGrader && (comp.state === "OPEN" || comp.state === "JUDGING") && comp.entries > 0 ? (
