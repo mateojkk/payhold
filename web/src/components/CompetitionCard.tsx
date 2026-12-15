@@ -38,7 +38,7 @@ export function CompetitionCard({
       type="button"
       className="campaign-card"
       onClick={() => onSelect(comp.id)}
-      aria-label={`Open bounty #${comp.id}, ${comp.title}`}
+      aria-label={`Open campaign #${comp.id}, ${comp.title}`}
     >
       <div className="campaign-card__top">
         <span className="campaign-card__meta-tags">

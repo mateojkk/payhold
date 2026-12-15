@@ -12,7 +12,6 @@ import {
   fetchBalanceUgnot,
   getNetwork,
   gnowebRealmUrl,
-  gnowebWorkersUrl,
   queryEval,
   type NetworkId,
   type RealmCallMessage,
@@ -495,7 +494,7 @@ function Shell() {
               gnowebUrl={gnowebUrl}
               onBack={() => navigate("board")}
               onSettle={(id: number) => act("Settle prizes", "SettleCompetition", [String(id)])()}
-              onCancel={(id: number) => act("Cancel bounty", "CancelCompetition", [String(id)])()}
+              onCancel={(id: number) => act("Cancel campaign", "CancelCompetition", [String(id)])()}
               onNotice={setNotice}
               onOpenProfile={openProfile}
             />
@@ -605,10 +604,7 @@ function Shell() {
               Repository
             </a>
             <a href={gnowebRealmUrl(gnowebUrl)} target="_blank" rel="noreferrer">
-              Realm board
-            </a>
-            <a href={gnowebWorkersUrl(gnowebUrl)} target="_blank" rel="noreferrer">
-              Top agents
+              On-chain realm
             </a>
             <a href="/skill.md">
               For agents
