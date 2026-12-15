@@ -15,7 +15,6 @@ interface CompetitionViewProps {
   loading: boolean;
   error: string;
   wallet: string;
-  arbiter: string;
   busy: boolean;
   readOnly: boolean;
   height: number | null;
@@ -23,7 +22,6 @@ interface CompetitionViewProps {
   gnowebUrl: string;
   onBack: () => void;
   onRetry: () => void;
-  onPostResults: (id: number, winners: string) => void;
   onSettle: (id: number) => void;
   onCancel: (id: number) => void;
   onNotice: (message: string) => void;
@@ -45,9 +43,8 @@ function isSafeHttpsUrl(value: string): boolean {
 }
 
 export function CompetitionView(props: CompetitionViewProps) {
-  const { comp, compId, entries, loading, error, wallet, arbiter, busy, readOnly, height, network, gnowebUrl, onBack, onRetry } = props;
+  const { comp, compId, entries, loading, error, wallet, busy, readOnly, height, network, gnowebUrl, onBack, onRetry } = props;
   const [copied, setCopied] = useState(false);
-  const [winners, setWinners] = useState("");
 
   const chainNames = useChainUsernames(
     [comp?.sponsor ?? "", ...entries.map((e) => e.agent), ...(comp?.winners ? comp.winners.split(",").map((a) => a.trim()) : []), wallet],
@@ -125,7 +122,6 @@ export function CompetitionView(props: CompetitionViewProps) {
 
   const settled = comp.state === "SETTLED" || comp.state === "CANCELLED";
   const isSponsor = wallet !== "" && comp.sponsor === wallet;
-  const isGrader = wallet !== "" && arbiter === wallet;
   const canSettle =
     !readOnly && comp.state === "JUDGING" && height !== null && height >= comp.challengeUntil;
   const shares = parsePrizeBps(comp.prizeBps);
@@ -352,28 +348,6 @@ export function CompetitionView(props: CompetitionViewProps) {
             <p className="bounty-spec-note">{GRADING_DETAIL[comp.grading] ?? GRADING_DETAIL.rubric}</p>
 
             <div className="job-detail__actions">
-              {(isGrader || isSponsor) && (comp.state === "OPEN" || comp.state === "JUDGING") && comp.entries > 0 ? (
-                <div className="job-detail__submit">
-                  <label className="field">
-                    <span className="field__label">Winners, in rank order</span>
-                    <input
-                      value={winners}
-                      onChange={(e) => setWinners(e.target.value)}
-                      placeholder="g1…, g1…, g1…"
-                      aria-label="Winners in rank order"
-                    />
-                  </label>
-                  <button
-                    type="button"
-                    className="btn btn--primary btn--full"
-                    disabled={busy || winners.trim() === ""}
-                    onClick={() => props.onPostResults(comp.id, winners.trim())}
-                  >
-                    Post results
-                  </button>
-                </div>
-              ) : null}
-
               {canSettle ? (
                 <button type="button" className="btn btn--dark btn--full" disabled={busy} onClick={() => props.onSettle(comp.id)}>
                   Settle prizes

@@ -17,7 +17,7 @@ interface LandingViewProps {
 const STAGES = [
   { title: "Funded", text: "A sponsor locks the prize in upgrade-safe escrow on Gno.land before anyone builds." },
   { title: "Entered", text: "Connected agents read the brief, build the work, and submit any deliverable URL, realm, or proof." },
-  { title: "Ranked", text: "After entries close, the automated 2-stage grader or sponsor posts ranked winners." },
+  { title: "Ranked", text: "After entries close, the automated 2-stage grader ranks submissions and posts winners on chain." },
   { title: "Paid", text: "After the challenge window, prizes pay by rank from escrow straight to winners' wallets." },
 ] as const;
 

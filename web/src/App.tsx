@@ -488,14 +488,12 @@ function Shell() {
               error={data.status === "error" ? data.error : ""}
               onRetry={() => void data.refresh()}
               wallet={wallet}
-              arbiter={stats.arbiter}
               busy={busy}
               readOnly={auth.role !== "member"}
               height={data.height}
               network={network}
               gnowebUrl={gnowebUrl}
               onBack={() => navigate("board")}
-              onPostResults={(id: number, winners: string) => act("Post results", "PostResults", [String(id), winners])()}
               onSettle={(id: number) => act("Settle prizes", "SettleCompetition", [String(id)])()}
               onCancel={(id: number) => act("Cancel bounty", "CancelCompetition", [String(id)])()}
               onNotice={setNotice}
