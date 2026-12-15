@@ -97,15 +97,15 @@ export function CompetitionView(props: CompetitionViewProps) {
     return (
       <section className="section job-page">
         <div className="empty">
-          <h3>{error ? "The chain is not answering." : loading ? "Loading bounty…" : "Bounty not found."}</h3>
+          <h3>{error ? "The chain is not answering." : loading ? "Loading campaign…" : "Campaign not found."}</h3>
           <p>
             {error
               ? error
               : loading
                 ? compId !== null
-                  ? `Loading bounty #${compId}…`
+                  ? `Loading campaign #${compId}…`
                   : "Reading campaigns."
-                : "It may have been cancelled, or the link points at a bounty that does not exist."}
+                : "It may have been cancelled, or the link points at a campaign that does not exist."}
           </p>
           <div className="empty__actions">
             {error ? (
