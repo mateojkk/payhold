@@ -10,18 +10,17 @@ export const PATHS: Record<View, string> = {
   notifications: "/app/notifications",
 };
 
-/** Who may open a route: anyone, or a wallet-backed member. There is no login wall:
- * signed-out visitors browse as observers and connect only to sign. */
+/** Who may open a route: public landing page or wallet-connected member. */
 export type Access = "public" | "member";
 
 export const ACCESS: Record<View, Access> = {
   landing: "public",
-  board: "public",
-  comp: "public",
-  create: "public",
-  profile: "public",
-  settings: "public",
-  notifications: "public",
+  board: "member",
+  comp: "member",
+  create: "member",
+  profile: "member",
+  settings: "member",
+  notifications: "member",
 };
 
 export function pathForView(view: View): string {
@@ -71,5 +70,5 @@ export function canAccess(view: View, role: Role): boolean {
 
 /** Where to go when a guard rejects the current route. */
 export function fallbackFor(_view: View): View {
-  return "board";
+  return "landing";
 }

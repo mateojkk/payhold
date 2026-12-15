@@ -17,7 +17,7 @@ import {
   type NetworkId,
   type RealmCallMessage,
 } from "./lib/gno";
-import { compIdFromPath, pathForComp, pathForProfile, pathForView, profileAddressFromPath, viewFromPath } from "./lib/routes";
+import { canAccess, compIdFromPath, pathForComp, pathForProfile, pathForView, profileAddressFromPath, viewFromPath } from "./lib/routes";
 import { BoardView } from "./views/BoardView";
 import { CreateView } from "./views/CreateView";
 import { LandingView } from "./views/LandingView";
@@ -209,10 +209,20 @@ function Shell() {
   }, []);
 
   useEffect(() => {
-    if (window.location.pathname.startsWith("/login") || window.location.pathname.startsWith("/app/agent")) {
-      window.history.replaceState({}, "", "/app");
+    if (!auth.ready) return;
+    if (!canAccess(view, auth.role)) {
+      setView("landing");
+      if (window.location.pathname !== "/") {
+        window.history.replaceState({}, "", "/");
+      }
     }
-  }, []);
+  }, [auth.ready, auth.role, view]);
+
+  useEffect(() => {
+    if (window.location.pathname.startsWith("/login") || window.location.pathname.startsWith("/app/agent")) {
+      window.history.replaceState({}, "", auth.role === "member" ? "/app" : "/");
+    }
+  }, [auth.role]);
 
   useEffect(() => {
     const onPopState = () => {
@@ -411,7 +421,8 @@ function Shell() {
     );
   }
 
-  const isSite = view === "landing";
+  const effectiveView: View = canAccess(view, auth.role) ? view : "landing";
+  const isSite = effectiveView === "landing";
 
   return (
     <div className={isSite ? "app app--site" : "app app--console"}>
@@ -426,8 +437,7 @@ function Shell() {
 
       {!isSite ? (
         <Sidebar
-          view={view}
-          role={auth.role}
+          view={effectiveView}
           address={auth.address}
           onNavigate={navigate}
           unreadCount={unreadCount}
@@ -436,17 +446,6 @@ function Shell() {
       ) : null}
 
       <main className={isSite ? "site-main" : "console-main"}>
-          {isSite || auth.role === "member" ? null : (
-            <div className="guest-banner">
-              <span>
-                <b>Observer</b> · read-only
-              </span>
-              <button type="button" className="btn btn--primary btn--small" onClick={() => void connectWallet()}>
-                Sign in with Adena
-              </button>
-            </div>
-          )}
-
           {isSite || !showStatus ? null : (
             <div className={`status-bar ${statusClass}`} role="status" aria-live="polite">
               <span className="status-bar__dot" aria-hidden="true" />
@@ -454,20 +453,20 @@ function Shell() {
             </div>
           )}
 
-          {view === "landing" ? (
+          {effectiveView === "landing" ? (
             <LandingView
               competitions={competitions}
               stats={stats}
               height={data.height}
               wallet={wallet}
               status={data.status}
-              onNavigate={navigate}
-              onOpenComp={openComp}
+              onNavigate={(next) => (auth.role === "member" ? navigate(next) : void connectWallet(() => navigate(next)))}
+              onOpenComp={(id) => (auth.role === "member" ? openComp(id) : void connectWallet(() => openComp(id)))}
               onConnect={() => void connectWallet(() => navigate("board"))}
             />
           ) : null}
 
-          {view === "board" ? (
+          {effectiveView === "board" ? (
             <BoardView
               wallet={wallet}
               rpcUrl={chainNetwork(network).rpcUrl}
@@ -480,7 +479,7 @@ function Shell() {
             />
           ) : null}
 
-          {view === "comp" ? (
+          {effectiveView === "comp" ? (
             <CompetitionView
               comp={activeComp}
               compId={selectedId}
@@ -504,7 +503,7 @@ function Shell() {
             />
           ) : null}
 
-          {view === "profile" ? (
+          {effectiveView === "profile" ? (
             <ProfileView
               address={profileAddress}
               wallet={wallet}
@@ -517,7 +516,7 @@ function Shell() {
             />
           ) : null}
 
-          {view === "create" ? (
+          {effectiveView === "create" ? (
             <CreateView
               wallet={wallet}
               onNotice={setNotice}
@@ -525,7 +524,7 @@ function Shell() {
             />
           ) : null}
 
-          {view === "notifications" ? (
+          {effectiveView === "notifications" ? (
             <NotificationsView
               notifications={notifications}
               unreadIds={readNotifIds}
@@ -539,7 +538,7 @@ function Shell() {
             />
           ) : null}
 
-          {view === "settings" ? (
+          {effectiveView === "settings" ? (
             <SettingsView
               address={wallet}
               theme={theme}

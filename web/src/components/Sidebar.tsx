@@ -2,12 +2,10 @@ import { useState, type ReactNode } from "react";
 import { Avatar } from "./Avatar";
 import { LogoMark } from "./LogoMark";
 import { displayName } from "../lib/identity";
-import type { Role } from "../lib/routes";
 import type { View } from "../types/ui";
 
 interface SidebarProps {
   view: View;
-  role: Role;
   address: string;
   onNavigate: (view: View) => void;
   unreadCount: number;
@@ -66,13 +64,12 @@ const APP_NAV: Array<{ id: View; label: string }> = [
 /** Console chrome: left sidebar. Collapses to a top bar on small screens. */
 export function Sidebar({
   view,
-  role,
   address,
   onNavigate,
   unreadCount,
   onOpenProfile,
 }: SidebarProps) {
-  const who = role === "member" ? displayName(address) : "Observer";
+  const who = displayName(address);
   const [collapsed, setCollapsed] = useState(() => {
     try {
       return window.localStorage.getItem("payhold.sidebarCollapsed") === "1";
@@ -129,11 +126,7 @@ export function Sidebar({
         </button>
 
         <div className="account-wrap">
-          {role === "member" ? (
-            <Avatar address={address} size={26} />
-          ) : (
-            <span className="account__dot account__dot--guest" aria-hidden="true" />
-          )}
+          <Avatar address={address} size={26} />
           <span className="account__who">{who}</span>
         </div>
       </div>
